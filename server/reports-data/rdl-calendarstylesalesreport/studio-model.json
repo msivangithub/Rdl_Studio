@@ -1,0 +1,20 @@
+{
+  "ds": "DataSet1",
+  "dims": [
+    "Branchid",
+    "Week"
+  ],
+  "info": [],
+  "sub": "Week",
+  "meas": [
+    "NetSales"
+  ],
+  "ratios": [],
+  "dateF": "invdate",
+  "dateMode": "DATE",
+  "fromP": "",
+  "toP": "",
+  "days": 3,
+  "cliq": "none",
+  "cliqMap": null
+}

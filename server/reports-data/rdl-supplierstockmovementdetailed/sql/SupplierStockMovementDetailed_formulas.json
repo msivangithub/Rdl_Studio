@@ -1,0 +1,439 @@
+{
+  "report": "SupplierStockMovementDetailed",
+  "dataset": "DataSet1",
+  "dims": [
+    "PartyName",
+    "customeArticle",
+    "Branchid",
+    "MNID",
+    "Refno"
+  ],
+  "sub": "Branchid",
+  "measures": [
+    "OPQTY",
+    "OPVALUE",
+    "OPMRPVALUE",
+    "RECQTY",
+    "RECVALUE",
+    "RECMRPVALUE",
+    "EXPQTY",
+    "EXPVALUE",
+    "EXPMRPVALUE",
+    "RETURNQTY",
+    "RETURNVALUE",
+    "RETURNMRPVALUE",
+    "BRANCHRETQTY",
+    "BRANCHRETVALUE",
+    "BRANCHRETMRPVALUE",
+    "POSQTY",
+    "POSVALUE",
+    "POSMRPVALUE",
+    "POSRETQTY",
+    "POSRETVALUE",
+    "POSRETMRPVALUE",
+    "EXCESSQTY",
+    "EXCESSVALUE",
+    "EXCESSMRPVALUE",
+    "SHORTQTY",
+    "SHORTVALUE",
+    "SHORTMRPVALUE",
+    "BALQTY",
+    "BALVALUE",
+    "BALMRPVALUE"
+  ],
+  "ratios": [],
+  "formulas": [
+    {
+      "uses": 6,
+      "name": "",
+      "expression": "=Sum(Fields!BALQTY.Value)",
+      "meaning": "total Σ BALQTY",
+      "sql": "SUM([BALQTY])",
+      "js": "(r,row)=>sum(r,'BALQTY')"
+    },
+    {
+      "uses": 6,
+      "name": "",
+      "expression": "=Sum(Fields!BALMRPVALUE.Value)",
+      "meaning": "total Σ BALMRPVALUE",
+      "sql": "SUM([BALMRPVALUE])",
+      "js": "(r,row)=>sum(r,'BALMRPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!OPQTY.Value)",
+      "meaning": "total Σ OPQTY",
+      "sql": "SUM([OPQTY])",
+      "js": "(r,row)=>sum(r,'OPQTY')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!OPVALUE.Value)",
+      "meaning": "total Σ OPVALUE",
+      "sql": "SUM([OPVALUE])",
+      "js": "(r,row)=>sum(r,'OPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!OPMRPVALUE.Value)",
+      "meaning": "total Σ OPMRPVALUE",
+      "sql": "SUM([OPMRPVALUE])",
+      "js": "(r,row)=>sum(r,'OPMRPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!RECQTY.Value)",
+      "meaning": "total Σ RECQTY",
+      "sql": "SUM([RECQTY])",
+      "js": "(r,row)=>sum(r,'RECQTY')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!RECVALUE.Value)",
+      "meaning": "total Σ RECVALUE",
+      "sql": "SUM([RECVALUE])",
+      "js": "(r,row)=>sum(r,'RECVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!RECMRPVALUE.Value)",
+      "meaning": "total Σ RECMRPVALUE",
+      "sql": "SUM([RECMRPVALUE])",
+      "js": "(r,row)=>sum(r,'RECMRPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!EXPQTY.Value)",
+      "meaning": "total Σ EXPQTY",
+      "sql": "SUM([EXPQTY])",
+      "js": "(r,row)=>sum(r,'EXPQTY')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!EXPVALUE.Value)",
+      "meaning": "total Σ EXPVALUE",
+      "sql": "SUM([EXPVALUE])",
+      "js": "(r,row)=>sum(r,'EXPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!EXPMRPVALUE.Value)",
+      "meaning": "total Σ EXPMRPVALUE",
+      "sql": "SUM([EXPMRPVALUE])",
+      "js": "(r,row)=>sum(r,'EXPMRPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!RETURNQTY.Value)",
+      "meaning": "total Σ RETURNQTY",
+      "sql": "SUM([RETURNQTY])",
+      "js": "(r,row)=>sum(r,'RETURNQTY')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!RETURNVALUE.Value)",
+      "meaning": "total Σ RETURNVALUE",
+      "sql": "SUM([RETURNVALUE])",
+      "js": "(r,row)=>sum(r,'RETURNVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!RETURNMRPVALUE.Value)",
+      "meaning": "total Σ RETURNMRPVALUE",
+      "sql": "SUM([RETURNMRPVALUE])",
+      "js": "(r,row)=>sum(r,'RETURNMRPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!BRANCHRETQTY.Value)",
+      "meaning": "total Σ BRANCHRETQTY",
+      "sql": "SUM([BRANCHRETQTY])",
+      "js": "(r,row)=>sum(r,'BRANCHRETQTY')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!BRANCHRETVALUE.Value)",
+      "meaning": "total Σ BRANCHRETVALUE",
+      "sql": "SUM([BRANCHRETVALUE])",
+      "js": "(r,row)=>sum(r,'BRANCHRETVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!BRANCHRETMRPVALUE.Value)",
+      "meaning": "total Σ BRANCHRETMRPVALUE",
+      "sql": "SUM([BRANCHRETMRPVALUE])",
+      "js": "(r,row)=>sum(r,'BRANCHRETMRPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!POSQTY.Value)",
+      "meaning": "total Σ POSQTY",
+      "sql": "SUM([POSQTY])",
+      "js": "(r,row)=>sum(r,'POSQTY')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!POSVALUE.Value)",
+      "meaning": "total Σ POSVALUE",
+      "sql": "SUM([POSVALUE])",
+      "js": "(r,row)=>sum(r,'POSVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!POSMRPVALUE.Value)",
+      "meaning": "total Σ POSMRPVALUE",
+      "sql": "SUM([POSMRPVALUE])",
+      "js": "(r,row)=>sum(r,'POSMRPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!POSRETQTY.Value)",
+      "meaning": "total Σ POSRETQTY",
+      "sql": "SUM([POSRETQTY])",
+      "js": "(r,row)=>sum(r,'POSRETQTY')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!POSRETVALUE.Value)",
+      "meaning": "total Σ POSRETVALUE",
+      "sql": "SUM([POSRETVALUE])",
+      "js": "(r,row)=>sum(r,'POSRETVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!POSRETMRPVALUE.Value)",
+      "meaning": "total Σ POSRETMRPVALUE",
+      "sql": "SUM([POSRETMRPVALUE])",
+      "js": "(r,row)=>sum(r,'POSRETMRPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!EXCESSQTY.Value)",
+      "meaning": "total Σ EXCESSQTY",
+      "sql": "SUM([EXCESSQTY])",
+      "js": "(r,row)=>sum(r,'EXCESSQTY')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!EXCESSVALUE.Value)",
+      "meaning": "total Σ EXCESSVALUE",
+      "sql": "SUM([EXCESSVALUE])",
+      "js": "(r,row)=>sum(r,'EXCESSVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!EXCESSMRPVALUE.Value)",
+      "meaning": "total Σ EXCESSMRPVALUE",
+      "sql": "SUM([EXCESSMRPVALUE])",
+      "js": "(r,row)=>sum(r,'EXCESSMRPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!SHORTQTY.Value)",
+      "meaning": "total Σ SHORTQTY",
+      "sql": "SUM([SHORTQTY])",
+      "js": "(r,row)=>sum(r,'SHORTQTY')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!SHORTVALUE.Value)",
+      "meaning": "total Σ SHORTVALUE",
+      "sql": "SUM([SHORTVALUE])",
+      "js": "(r,row)=>sum(r,'SHORTVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!SHORTMRPVALUE.Value)",
+      "meaning": "total Σ SHORTMRPVALUE",
+      "sql": "SUM([SHORTMRPVALUE])",
+      "js": "(r,row)=>sum(r,'SHORTMRPVALUE')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!Branchid.Value",
+      "meaning": "column Branchid",
+      "sql": "[Branchid]",
+      "js": "(r,row)=>row['Branchid']"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!PartyName.Value",
+      "meaning": "column PartyName",
+      "sql": "[PartyName]",
+      "js": "(r,row)=>row['PartyName']"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!MNID.Value",
+      "meaning": "column MNID",
+      "sql": "[MNID]",
+      "js": "(r,row)=>row['MNID']"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!customeArticle.Value",
+      "meaning": "column customeArticle",
+      "sql": "[customeArticle]",
+      "js": "(r,row)=>row['customeArticle']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Parameters!UserLogin.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Today()",
+      "meaning": "row expression",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!FromDate.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!ToDate.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=JOIN(Parameters!Supplier.Value,\",\")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=JOIN(Parameters!Groupwise.Value,\",\")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=JOIN(Parameters!Branch.Value,\",\")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=JOIN(Parameters!Bill.Value,\",\")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!Supplier.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!TradeName.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=JOIN(Parameters!Groupwise.Label,\", \")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!EntryDate.Value",
+      "meaning": "column EntryDate",
+      "sql": "[EntryDate]",
+      "js": "(r,row)=>row['EntryDate']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Max(Fields!Age.Value)",
+      "meaning": "row expression",
+      "sql": "MAX([Age])",
+      "js": "(r,row)=>Max(row['Age'])"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!Refno.Value",
+      "meaning": "column Refno",
+      "sql": "[Refno]",
+      "js": "(r,row)=>row['Refno']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Globals!ExecutionTime",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=User!UserID",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    }
+  ]
+}

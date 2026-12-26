@@ -1,0 +1,1839 @@
+{
+  "generic": 1,
+  "id": "rdl-calendarstylesalesreport",
+  "title": "CalendarStyleSalesReport",
+  "source": "CalendarStyleSalesReport.rdl",
+  "savedAt": "2026-12-16T08:50:27.853Z",
+  "microName": "CalendarStyleSalesReport",
+  "dataset": "DataSet1",
+  "command": "--declare @intFromDate int, @intToDate int\n--select @intFromDate = dbo.englishHBS(convert(varchar, @FromDate,105)), @intToDate = dbo.englishHBS(convert(varchar, @ToDate,105))\n\nselect m.invdate,Dbo.ConvertHBSDate(m.Invdate) [RecDate],\nDATEPART(year, Dbo.ConvertHBSDate(m.Invdate)) [Year],\nDATEPART(MONTH, Dbo.ConvertHBSDate(m.Invdate)) [Month],\nDATENAME(MONTH, Dbo.ConvertHBSDate(m.Invdate)) [MonthName],\n(DATENAME(MONTH, Dbo.ConvertHBSDate(m.Invdate))+' - '+ Convert(varchar,DATEPART(year, Dbo.ConvertHBSDate(m.Invdate)))) [MonthYear],\nDATEPART(DAY, Dbo.ConvertHBSDate(m.Invdate)) [Day],\nDATEPART(WK, Dbo.ConvertHBSDate(m.Invdate)) [Week],\nDATEPART(QQ, Dbo.ConvertHBSDate(m.Invdate)) [Quarter],\nDATEPART(DW, Dbo.ConvertHBSDate(m.Invdate)) [Weekday],\nDATENAME(WEEKDAY, Dbo.ConvertHBSDate(m.Invdate)) [WeekdayName],b.Branchid,count(m.ginvno) [NoOfBills],SUM(m.ReceivedCash) [NetSales]\nfrom M_SalesInvoice m with(nolock) inner join Branchmaster b with(nolock) on b.id = m.Branchid where m.invstatus='S' and m.ginvno not like '%H%' and m.ginvno not like '%A%'\nand DATENAME(MONTH, Dbo.ConvertHBSDate(m.Invdate)) = @Month and (@Branch = N'All' OR CAST(M.Branchid AS NVARCHAR(100)) IN (SELECT Item FROM dbo.fnSplit(@Branch, ',')))\nGroup by m.invdate,b.branchid\norder by M.InvDate",
+  "columns": [
+    {
+      "name": "invdate",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "RecDate",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "Year",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "Month",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "MonthName",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "MonthYear",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "Day",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "Week",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "Quarter",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "Weekday",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "WeekdayName",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "Branchid",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "NoOfBills",
+      "type": "NVARCHAR(4000)"
+    },
+    {
+      "name": "NetSales",
+      "type": "DECIMAL(19,4)"
+    }
+  ],
+  "columnOrder": "sql",
+  "params": [
+    {
+      "name": "Month",
+      "sqlName": "Month",
+      "type": "string",
+      "dataType": "String",
+      "multi": false,
+      "nullable": false,
+      "allowBlank": false,
+      "hidden": false,
+      "internal": false,
+      "prompt": "Select Month",
+      "required": true,
+      "list": "static",
+      "valueField": "",
+      "labelField": "",
+      "staticValues": [
+        {
+          "value": "January",
+          "label": "January"
+        },
+        {
+          "value": "February",
+          "label": "February"
+        },
+        {
+          "value": "March",
+          "label": "March"
+        },
+        {
+          "value": "April",
+          "label": "April"
+        },
+        {
+          "value": "May",
+          "label": "May"
+        },
+        {
+          "value": "June",
+          "label": "June"
+        },
+        {
+          "value": "July",
+          "label": "July"
+        },
+        {
+          "value": "August",
+          "label": "August"
+        },
+        {
+          "value": "September",
+          "label": "September"
+        },
+        {
+          "value": "October",
+          "label": "October"
+        },
+        {
+          "value": "November",
+          "label": "November"
+        },
+        {
+          "value": "December",
+          "label": "December"
+        }
+      ],
+      "defaults": [
+        "April"
+      ],
+      "defaultFrom": null,
+      "default": "April"
+    },
+    {
+      "name": "Branch",
+      "sqlName": "Branch",
+      "type": "list",
+      "dataType": "String",
+      "multi": true,
+      "nullable": false,
+      "allowBlank": false,
+      "hidden": false,
+      "internal": false,
+      "prompt": "Select Site",
+      "required": false,
+      "list": "DataSet2",
+      "valueField": "SiteCode",
+      "labelField": "SiteName",
+      "staticValues": [],
+      "defaults": [],
+      "defaultFrom": {
+        "dataset": "DataSet2",
+        "valueField": "SiteCode"
+      },
+      "default": ""
+    }
+  ],
+  "uiParams": [
+    {
+      "name": "TradeName",
+      "sqlName": null,
+      "type": "string",
+      "dataType": "String",
+      "multi": false,
+      "nullable": false,
+      "allowBlank": false,
+      "hidden": false,
+      "internal": false,
+      "prompt": "Firm",
+      "required": false,
+      "list": "DSET_ERP",
+      "valueField": "TradeName",
+      "labelField": "TradeName",
+      "staticValues": [],
+      "defaults": [],
+      "defaultFrom": {
+        "dataset": "DSET_ERP",
+        "valueField": "TradeName"
+      },
+      "default": "",
+      "uiOnly": true,
+      "firm": "company"
+    }
+  ],
+  "paramOrder": [
+    "TradeName",
+    "Month",
+    "Branch"
+  ],
+  "cascades": [],
+  "lookups": [
+    {
+      "param": "Branch",
+      "dataset": "DataSet2",
+      "command": "Select Id [SiteCode],Branchid [SiteName] from Branchmaster where status='S'\norder by Id",
+      "valueField": "SiteCode",
+      "labelField": "SiteName"
+    }
+  ],
+  "defaultLookups": [],
+  "fromP": "",
+  "toP": "",
+  "dims": [
+    "Branchid",
+    "Week"
+  ],
+  "sub": "Week",
+  "measures": [
+    "NetSales"
+  ],
+  "ratios": [],
+  "info": [],
+  "funcs": [
+    "ConvertHBSDate",
+    "fnSplit"
+  ],
+  "findings": [
+    {
+      "sev": "high",
+      "t": "Data source DataSource1 takes the SQL login and password from report parameters"
+    },
+    {
+      "sev": "high",
+      "t": "Data source DataSource2 takes the SQL login and password from report parameters"
+    },
+    {
+      "sev": "low",
+      "t": "Dataset DataSet1 reads WITH (NOLOCK)"
+    },
+    {
+      "sev": "low",
+      "t": "Dataset DataSet1 uses IN (@param)"
+    },
+    {
+      "sev": "high",
+      "t": "Dataset DSET_ERP returns SqlPwd, ClientPwd, ProductKey to the report"
+    },
+    {
+      "sev": "high",
+      "t": "Dataset DSET_ERPFIRM returns SqlPwd, ClientPwd, ProductKey to the report"
+    }
+  ],
+  "layoutDatasets": [],
+  "layout": {
+    "v": 1,
+    "width": 793.88,
+    "body": {
+      "height": 428.88,
+      "items": [
+        {
+          "type": "tablix",
+          "name": "Tablix2",
+          "dataset": "DataSet1",
+          "cols": [
+            122,
+            25,
+            98
+          ],
+          "rows": [
+            {
+              "h": 24,
+              "cells": [
+                {
+                  "cs": 2,
+                  "rs": 1,
+                  "item": {
+                    "type": "textbox",
+                    "name": "WeekdayName",
+                    "paras": [
+                      {
+                        "st": {
+                          "TextAlign": "Center"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "=Fields!WeekdayName.Value",
+                            "st": {
+                              "Color": "Snow",
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Bold"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "Blue",
+                      "PaddingLeft": "2pt",
+                      "PaddingRight": "2pt",
+                      "PaddingTop": "2pt",
+                      "PaddingBottom": "2pt",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "br": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "canGrow": true,
+                    "toggleImage": "",
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                },
+                null,
+                {
+                  "cs": 1,
+                  "rs": 1,
+                  "item": {
+                    "type": "textbox",
+                    "name": "Textbox25",
+                    "paras": [
+                      {
+                        "st": {
+                          "TextAlign": "Right"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "WeeklySales",
+                            "st": {
+                              "FontFamily": "Trebuchet MS"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "Orange",
+                      "PaddingLeft": "2pt",
+                      "PaddingRight": "2pt",
+                      "PaddingTop": "2pt",
+                      "PaddingBottom": "2pt",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "canGrow": true,
+                    "toggleImage": "",
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                }
+              ]
+            },
+            {
+              "h": 24,
+              "cells": [
+                {
+                  "cs": 2,
+                  "rs": 1,
+                  "item": {
+                    "type": "textbox",
+                    "name": "NetSales",
+                    "paras": [
+                      {
+                        "st": {
+                          "TextAlign": "Right"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "=Sum(Fields!NetSales.Value)",
+                            "st": {
+                              "Color": "Snow",
+                              "FontFamily": "Trebuchet MS",
+                              "Format": "0.00;(0.00)"
+                            }
+                          },
+                          {
+                            "v": "(",
+                            "st": {
+                              "Color": "Snow",
+                              "FontFamily": "Trebuchet MS",
+                              "Format": "0.00;(0.00)"
+                            }
+                          },
+                          {
+                            "v": "=IIF((Sum(Fields!NetSales.Value)/Sum(Fields!NetSales.Value, \"Branchid\"))=0,\"\",(Sum(Fields!NetSales.Value)/Sum(Fields!NetSales.Value, \"Branchid\")))",
+                            "st": {
+                              "Color": "Snow",
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Normal",
+                              "TextDecoration": "None",
+                              "Format": "0.00%"
+                            }
+                          },
+                          {
+                            "v": ")",
+                            "st": {
+                              "Color": "Snow",
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Normal",
+                              "TextDecoration": "None",
+                              "Format": "0.00%"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "Blue",
+                      "PaddingLeft": "2pt",
+                      "PaddingRight": "2pt",
+                      "PaddingTop": "2pt",
+                      "PaddingBottom": "2pt",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "br": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "canGrow": true,
+                    "toggleImage": "",
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                },
+                null,
+                {
+                  "cs": 1,
+                  "rs": 1,
+                  "item": {
+                    "type": "textbox",
+                    "name": "NetSales3",
+                    "paras": [
+                      {
+                        "st": {
+                          "TextAlign": "Right"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "=Sum(Fields!NetSales.Value)",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Bold",
+                              "TextDecoration": "Underline",
+                              "Format": "0.00;(0.00)"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "Orange",
+                      "PaddingLeft": "2pt",
+                      "PaddingRight": "2pt",
+                      "PaddingTop": "2pt",
+                      "PaddingBottom": "2pt",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "canGrow": true,
+                    "toggleImage": "",
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                }
+              ]
+            },
+            {
+              "h": 58.12,
+              "cells": [
+                {
+                  "cs": 1,
+                  "rs": 1,
+                  "item": {
+                    "type": "textbox",
+                    "name": "Day",
+                    "paras": [
+                      {
+                        "st": {
+                          "TextAlign": "Left"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "=(Fields!Day.Value)",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Normal",
+                              "TextDecoration": "None",
+                              "Format": "0;(0)"
+                            }
+                          },
+                          {
+                            "v": " ",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Normal",
+                              "TextDecoration": "None",
+                              "Format": "0;(0)"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "st": {
+                          "TextAlign": "Right"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "=IIF((Sum(Fields!NetSales.Value)/Sum(Fields!NetSales.Value, \"Branchid\"))=0,\"\",(Sum(Fields!NetSales.Value)/Sum(Fields!NetSales.Value, \"Branchid\")))",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Normal",
+                              "TextDecoration": "None",
+                              "Format": "0.00%"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "st": {
+                          "TextAlign": "Right"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "=Sum(Fields!NetSales.Value)",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Normal",
+                              "Format": "0.00;(0.00)"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "LightBlue",
+                      "PaddingLeft": "2pt",
+                      "PaddingRight": "2pt",
+                      "PaddingTop": "2pt",
+                      "PaddingBottom": "2pt",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "br": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "canGrow": true,
+                    "toggleImage": "",
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                },
+                {
+                  "cs": 1,
+                  "rs": 1,
+                  "item": {
+                    "type": "indicator",
+                    "name": "GaugePanel1",
+                    "value": "=Sum(Fields!NetSales.Value)",
+                    "scope": "Tablix2",
+                    "transform": "Percentage",
+                    "min": "NaN",
+                    "max": "NaN",
+                    "states": [
+                      {
+                        "name": "TriangleDown",
+                        "from": "0",
+                        "to": "33",
+                        "color": "#c0433a",
+                        "icon": "TriangleDown"
+                      },
+                      {
+                        "name": "TriangleDash",
+                        "from": "33",
+                        "to": "66",
+                        "color": "#e8d62e",
+                        "icon": "TriangleDash"
+                      },
+                      {
+                        "name": "TriangleUp",
+                        "from": "66",
+                        "to": "100",
+                        "color": "#79c75b",
+                        "icon": "TriangleUp"
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "LightBlue",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "bl": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                },
+                {
+                  "cs": 1,
+                  "rs": 1,
+                  "item": {
+                    "type": "textbox",
+                    "name": "NetSales2",
+                    "paras": [
+                      {
+                        "st": {
+                          "TextAlign": "Right"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "Format": "0.00;(0.00)"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "st": {
+                          "TextAlign": "Right"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "=IIF((Sum(Fields!NetSales.Value)/Sum(Fields!NetSales.Value, \"Branchid\"))=0,\"\",(Sum(Fields!NetSales.Value)/Sum(Fields!NetSales.Value, \"Branchid\")))",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Normal",
+                              "TextDecoration": "None",
+                              "Format": "0.00%"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "st": {
+                          "TextAlign": "Right"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "=Sum(Fields!NetSales.Value)",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "Format": "0.00;(0.00)"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "Orange",
+                      "PaddingLeft": "2pt",
+                      "PaddingRight": "2pt",
+                      "PaddingTop": "2pt",
+                      "PaddingBottom": "2pt",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "canGrow": true,
+                    "toggleImage": "",
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                }
+              ]
+            },
+            {
+              "h": 24,
+              "cells": [
+                {
+                  "cs": 1,
+                  "rs": 1,
+                  "item": {
+                    "type": "textbox",
+                    "name": "Textbox28",
+                    "paras": [
+                      {
+                        "st": {},
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Normal"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "WhiteSmoke",
+                      "PaddingLeft": "2pt",
+                      "PaddingRight": "2pt",
+                      "PaddingTop": "2pt",
+                      "PaddingBottom": "2pt",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "bl": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "br": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "canGrow": true,
+                    "toggleImage": "",
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                },
+                {
+                  "cs": 1,
+                  "rs": 1,
+                  "item": {
+                    "type": "textbox",
+                    "name": "Textbox29",
+                    "paras": [
+                      {
+                        "st": {},
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "",
+                            "st": {}
+                          }
+                        ]
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "WhiteSmoke",
+                      "PaddingLeft": "2pt",
+                      "PaddingRight": "2pt",
+                      "PaddingTop": "2pt",
+                      "PaddingBottom": "2pt",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "bl": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "br": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "canGrow": true,
+                    "toggleImage": "",
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                },
+                {
+                  "cs": 1,
+                  "rs": 1,
+                  "item": {
+                    "type": "textbox",
+                    "name": "Textbox30",
+                    "paras": [
+                      {
+                        "st": {
+                          "TextAlign": "Right"
+                        },
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "",
+                            "st": {
+                              "FontFamily": "Trebuchet MS"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "WhiteSmoke",
+                      "PaddingLeft": "2pt",
+                      "PaddingRight": "2pt",
+                      "PaddingTop": "2pt",
+                      "PaddingBottom": "2pt",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "bl": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "br": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "canGrow": true,
+                    "toggleImage": "",
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                }
+              ]
+            }
+          ],
+          "corner": [],
+          "colH": [
+            {
+              "group": {
+                "name": "Weekday",
+                "exprs": [
+                  "=Fields!Weekday.Value"
+                ],
+                "filters": [],
+                "pageBreak": ""
+              },
+              "sort": [
+                {
+                  "v": "=Fields!Weekday.Value",
+                  "desc": false
+                }
+              ],
+              "header": null,
+              "kids": [
+                {
+                  "group": {
+                    "name": "WeekdayName",
+                    "exprs": [
+                      "=Fields!WeekdayName.Value"
+                    ],
+                    "filters": [],
+                    "pageBreak": ""
+                  },
+                  "sort": [
+                    {
+                      "v": "=Fields!WeekdayName.Value",
+                      "desc": false
+                    }
+                  ],
+                  "header": null,
+                  "kids": [
+                    {
+                      "group": null,
+                      "sort": [],
+                      "header": null,
+                      "kids": [],
+                      "vis": null,
+                      "hideIfNoRows": false
+                    },
+                    {
+                      "group": null,
+                      "sort": [],
+                      "header": null,
+                      "kids": [],
+                      "vis": null,
+                      "hideIfNoRows": false
+                    }
+                  ],
+                  "vis": null,
+                  "hideIfNoRows": false
+                }
+              ],
+              "vis": null,
+              "hideIfNoRows": false
+            },
+            {
+              "group": null,
+              "sort": [],
+              "header": null,
+              "kids": [],
+              "vis": null,
+              "hideIfNoRows": false
+            }
+          ],
+          "rowH": [
+            {
+              "group": {
+                "name": "Branchid",
+                "exprs": [
+                  "=Fields!Branchid.Value"
+                ],
+                "filters": [],
+                "pageBreak": ""
+              },
+              "sort": [
+                {
+                  "v": "=Fields!Branchid.Value",
+                  "desc": false
+                }
+              ],
+              "header": {
+                "size": 96.33,
+                "cell": {
+                  "cs": 1,
+                  "rs": 1,
+                  "item": {
+                    "type": "textbox",
+                    "name": "Branchid",
+                    "paras": [
+                      {
+                        "st": {},
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "=Fields!Branchid.Value",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Normal"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "st": {},
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Bold",
+                              "TextDecoration": "None",
+                              "Format": "0.00;(0.00)"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "st": {},
+                        "lvl": 0,
+                        "list": "",
+                        "runs": [
+                          {
+                            "v": "",
+                            "st": {
+                              "FontFamily": "Trebuchet MS",
+                              "FontWeight": "Bold",
+                              "TextDecoration": "None",
+                              "Format": "0.00;(0.00)"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "st": {
+                      "BackgroundColor": "WhiteSmoke",
+                      "PaddingLeft": "2pt",
+                      "PaddingRight": "2pt",
+                      "PaddingTop": "2pt",
+                      "PaddingBottom": "2pt",
+                      "b": {
+                        "Style": "Solid",
+                        "Color": "",
+                        "Width": ""
+                      },
+                      "br": {
+                        "Style": "None",
+                        "Color": "",
+                        "Width": ""
+                      }
+                    },
+                    "vis": null,
+                    "canGrow": true,
+                    "toggleImage": "",
+                    "top": 0,
+                    "left": 0,
+                    "width": 0,
+                    "height": 0,
+                    "z": 0
+                  }
+                }
+              },
+              "kids": [
+                {
+                  "group": null,
+                  "sort": [],
+                  "header": null,
+                  "kids": [],
+                  "vis": null,
+                  "hideIfNoRows": false
+                },
+                {
+                  "group": null,
+                  "sort": [],
+                  "header": null,
+                  "kids": [],
+                  "vis": null,
+                  "hideIfNoRows": false
+                },
+                {
+                  "group": {
+                    "name": "Week",
+                    "exprs": [
+                      "=Fields!Week.Value"
+                    ],
+                    "filters": [],
+                    "pageBreak": ""
+                  },
+                  "sort": [
+                    {
+                      "v": "=Fields!Week.Value",
+                      "desc": false
+                    }
+                  ],
+                  "header": null,
+                  "kids": [
+                    {
+                      "group": null,
+                      "sort": [],
+                      "header": null,
+                      "kids": [],
+                      "vis": null,
+                      "hideIfNoRows": false
+                    }
+                  ],
+                  "vis": null,
+                  "hideIfNoRows": false
+                },
+                {
+                  "group": null,
+                  "sort": [],
+                  "header": null,
+                  "kids": [],
+                  "vis": null,
+                  "hideIfNoRows": false
+                }
+              ],
+              "vis": null,
+              "hideIfNoRows": false
+            }
+          ],
+          "filters": [],
+          "sort": [],
+          "noRows": "",
+          "vis": null,
+          "st": {
+            "b": {
+              "Style": "Solid",
+              "Color": "",
+              "Width": ""
+            },
+            "bt": {
+              "Style": "Solid",
+              "Color": "Black",
+              "Width": "1pt"
+            },
+            "bb": {
+              "Style": "Solid",
+              "Color": "Black",
+              "Width": "1pt"
+            },
+            "bl": {
+              "Style": "Solid",
+              "Color": "Black",
+              "Width": "1pt"
+            },
+            "br": {
+              "Style": "Solid",
+              "Color": "Black",
+              "Width": "1pt"
+            }
+          },
+          "repeatColHeaders": false,
+          "fixedHeaders": false,
+          "top": 95.88,
+          "left": 18.88,
+          "width": 341.33,
+          "height": 130.12,
+          "z": 0
+        },
+        {
+          "type": "textbox",
+          "name": "MonthYear",
+          "paras": [
+            {
+              "st": {
+                "TextAlign": "Left"
+              },
+              "lvl": 0,
+              "list": "",
+              "runs": [
+                {
+                  "v": "=\"Sales Report Month Of \"+First(Fields!MonthYear.Value, \"DataSet1\")",
+                  "st": {
+                    "FontFamily": "Trebuchet MS"
+                  }
+                }
+              ]
+            }
+          ],
+          "st": {
+            "BackgroundColor": "White",
+            "PaddingLeft": "2pt",
+            "PaddingRight": "2pt",
+            "PaddingTop": "2pt",
+            "PaddingBottom": "2pt",
+            "b": {
+              "Style": "None",
+              "Color": "",
+              "Width": ""
+            }
+          },
+          "vis": null,
+          "canGrow": true,
+          "toggleImage": "",
+          "top": 21.88,
+          "left": 18.88,
+          "width": 387,
+          "height": 21.95,
+          "z": 1
+        },
+        {
+          "type": "textbox",
+          "name": "NetSales1",
+          "paras": [
+            {
+              "st": {
+                "TextAlign": "Left"
+              },
+              "lvl": 0,
+              "list": "",
+              "runs": [
+                {
+                  "v": "=Sum(Fields!NetSales.Value, \"DataSet1\")",
+                  "st": {
+                    "FontFamily": "Trebuchet MS",
+                    "FontSize": "11pt",
+                    "FontWeight": "Bold",
+                    "Format": "0.00;(0.00)"
+                  }
+                }
+              ]
+            }
+          ],
+          "st": {
+            "PaddingLeft": "2pt",
+            "PaddingRight": "2pt",
+            "PaddingTop": "2pt",
+            "PaddingBottom": "2pt",
+            "b": {
+              "Style": "None",
+              "Color": "",
+              "Width": ""
+            }
+          },
+          "vis": null,
+          "canGrow": true,
+          "toggleImage": "",
+          "top": 64.88,
+          "left": 109.88,
+          "width": 308,
+          "height": 24,
+          "z": 2
+        },
+        {
+          "type": "textbox",
+          "name": "Textbox106",
+          "paras": [
+            {
+              "st": {},
+              "lvl": 0,
+              "list": "",
+              "runs": [
+                {
+                  "v": "Total Sales :",
+                  "st": {
+                    "FontFamily": "Trebuchet MS",
+                    "FontSize": "11pt",
+                    "FontWeight": "Bold"
+                  }
+                }
+              ]
+            }
+          ],
+          "st": {
+            "PaddingLeft": "2pt",
+            "PaddingRight": "2pt",
+            "PaddingTop": "2pt",
+            "PaddingBottom": "2pt",
+            "b": {
+              "Style": "None",
+              "Color": "",
+              "Width": ""
+            }
+          },
+          "vis": null,
+          "canGrow": true,
+          "toggleImage": "",
+          "top": 64.88,
+          "left": 18.88,
+          "width": 96.33,
+          "height": 24,
+          "z": 3
+        },
+        {
+          "type": "textbox",
+          "name": "MonthYear2",
+          "paras": [
+            {
+              "st": {
+                "TextAlign": "Left"
+              },
+              "lvl": 0,
+              "list": "",
+              "runs": [
+                {
+                  "v": "=\"Selected Branches : \"&join(Parameters!Branch.Label,\" , \")",
+                  "st": {
+                    "FontFamily": "Trebuchet MS"
+                  }
+                }
+              ]
+            }
+          ],
+          "st": {
+            "BackgroundColor": "White",
+            "PaddingLeft": "2pt",
+            "PaddingRight": "2pt",
+            "PaddingTop": "2pt",
+            "PaddingBottom": "2pt",
+            "b": {
+              "Style": "None",
+              "Color": "",
+              "Width": ""
+            }
+          },
+          "vis": null,
+          "canGrow": true,
+          "toggleImage": "",
+          "top": 38.5,
+          "left": 18.88,
+          "width": 762,
+          "height": 21,
+          "z": 4
+        }
+      ],
+      "st": {
+        "b": {
+          "Style": "None",
+          "Color": "",
+          "Width": ""
+        }
+      }
+    },
+    "header": null,
+    "footer": {
+      "height": 43.2,
+      "items": [
+        {
+          "type": "textbox",
+          "name": "ExecutionTime",
+          "paras": [
+            {
+              "st": {
+                "TextAlign": "Right"
+              },
+              "lvl": 0,
+              "list": "",
+              "runs": [
+                {
+                  "v": "=Globals!ExecutionTime",
+                  "st": {}
+                }
+              ]
+            }
+          ],
+          "st": {
+            "PaddingLeft": "2pt",
+            "PaddingRight": "2pt",
+            "PaddingTop": "2pt",
+            "PaddingBottom": "2pt",
+            "b": {
+              "Style": "None",
+              "Color": "",
+              "Width": ""
+            }
+          },
+          "vis": null,
+          "canGrow": true,
+          "toggleImage": "",
+          "top": 19.2,
+          "left": 384,
+          "width": 192,
+          "height": 24,
+          "z": 0
+        }
+      ],
+      "st": {
+        "b": {
+          "Style": "None",
+          "Color": "",
+          "Width": ""
+        }
+      },
+      "first": true
+    },
+    "page": {
+      "width": 816,
+      "height": 1056,
+      "landscape": false
+    },
+    "datasets": {
+      "DataSet1": {
+        "fields": [
+          {
+            "name": "invdate",
+            "col": "invdate",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "RecDate",
+            "col": "RecDate",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "Year",
+            "col": "Year",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "Month",
+            "col": "Month",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "MonthName",
+            "col": "MonthName",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "MonthYear",
+            "col": "MonthYear",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "Day",
+            "col": "Day",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "Week",
+            "col": "Week",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "Quarter",
+            "col": "Quarter",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "Weekday",
+            "col": "Weekday",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "WeekdayName",
+            "col": "WeekdayName",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "Branchid",
+            "col": "Branchid",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "NoOfBills",
+            "col": "NoOfBills",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "NetSales",
+            "col": "NetSales",
+            "value": "",
+            "type": "System.Decimal"
+          }
+        ],
+        "filters": []
+      },
+      "DataSet2": {
+        "fields": [
+          {
+            "name": "SiteCode",
+            "col": "SiteCode",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "SiteName",
+            "col": "SiteName",
+            "value": "",
+            "type": "System.String"
+          }
+        ],
+        "filters": []
+      },
+      "DSET_ERP": {
+        "fields": [
+          {
+            "name": "Slno",
+            "col": "Slno",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "Servername",
+            "col": "Servername",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "SqlUser",
+            "col": "SqlUser",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "SqlPwd",
+            "col": "SqlPwd",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "Db",
+            "col": "Db",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "ClientLogin",
+            "col": "ClientLogin",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "ClientPwd",
+            "col": "ClientPwd",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "StartDate",
+            "col": "StartDate",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "InstalledDate",
+            "col": "InstalledDate",
+            "value": "",
+            "type": "System.DateTime"
+          },
+          {
+            "name": "EndDate",
+            "col": "EndDate",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "Status",
+            "col": "Status",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "ProductKey",
+            "col": "ProductKey",
+            "value": "",
+            "type": "System.Guid"
+          },
+          {
+            "name": "TradeName",
+            "col": "TradeName",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "Phone",
+            "col": "Phone",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "GSTIN",
+            "col": "GSTIN",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "DateDiff",
+            "col": "DateDiff",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "AccStatus",
+            "col": "AccStatus",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "ExpireCaption",
+            "col": "ExpireCaption",
+            "value": "",
+            "type": "System.String"
+          }
+        ],
+        "filters": []
+      },
+      "Databases": {
+        "fields": [
+          {
+            "name": "DATABASE_NAME",
+            "col": "DATABASE_NAME",
+            "value": "",
+            "type": "System.String"
+          }
+        ],
+        "filters": []
+      },
+      "DSET_ERPFIRM": {
+        "fields": [
+          {
+            "name": "Slno",
+            "col": "Slno",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "Servername",
+            "col": "Servername",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "SqlUser",
+            "col": "SqlUser",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "SqlPwd",
+            "col": "SqlPwd",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "Db",
+            "col": "Db",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "ClientLogin",
+            "col": "ClientLogin",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "ClientPwd",
+            "col": "ClientPwd",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "StartDate",
+            "col": "StartDate",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "InstalledDate",
+            "col": "InstalledDate",
+            "value": "",
+            "type": "System.DateTime"
+          },
+          {
+            "name": "EndDate",
+            "col": "EndDate",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "Status",
+            "col": "Status",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "ProductKey",
+            "col": "ProductKey",
+            "value": "",
+            "type": "System.Guid"
+          },
+          {
+            "name": "TradeName",
+            "col": "TradeName",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "Phone",
+            "col": "Phone",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "GSTIN",
+            "col": "GSTIN",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "DateDiff",
+            "col": "DateDiff",
+            "value": "",
+            "type": "System.Int32"
+          },
+          {
+            "name": "AccStatus",
+            "col": "AccStatus",
+            "value": "",
+            "type": "System.String"
+          },
+          {
+            "name": "ExpireCaption",
+            "col": "ExpireCaption",
+            "value": "",
+            "type": "System.String"
+          }
+        ],
+        "filters": []
+      }
+    },
+    "params": [
+      {
+        "name": "UserLogin",
+        "type": "String",
+        "multi": false,
+        "prompt": "User Login ",
+        "hidden": true
+      },
+      {
+        "name": "TradeName",
+        "type": "String",
+        "multi": false,
+        "prompt": "Firm",
+        "hidden": false
+      },
+      {
+        "name": "Host",
+        "type": "String",
+        "multi": false,
+        "prompt": "Server",
+        "hidden": true
+      },
+      {
+        "name": "SqlU",
+        "type": "String",
+        "multi": false,
+        "prompt": "SqlUser",
+        "hidden": true
+      },
+      {
+        "name": "SqlP",
+        "type": "String",
+        "multi": false,
+        "prompt": "SqlPwd",
+        "hidden": true
+      },
+      {
+        "name": "SqlDb",
+        "type": "String",
+        "multi": false,
+        "prompt": "Financial Year",
+        "hidden": true
+      },
+      {
+        "name": "Month",
+        "type": "String",
+        "multi": false,
+        "prompt": "Select Month",
+        "hidden": false
+      },
+      {
+        "name": "Branch",
+        "type": "String",
+        "multi": true,
+        "prompt": "Select Site",
+        "hidden": false
+      }
+    ],
+    "variables": [],
+    "language": "",
+    "code": false,
+    "regions": [
+      {
+        "name": "Tablix2",
+        "type": "tablix",
+        "dataset": "DataSet1",
+        "where": "body"
+      }
+    ],
+    "needs": {
+      "DataSet1": {
+        "sum": [
+          "NetSales"
+        ],
+        "keys": [
+          "WeekdayName",
+          "Day",
+          "Weekday",
+          "Branchid",
+          "Week",
+          "MonthYear"
+        ],
+        "raw": false,
+        "regions": [
+          "Tablix2"
+        ]
+      }
+    }
+  }
+}

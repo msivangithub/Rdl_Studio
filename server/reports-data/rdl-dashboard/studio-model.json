@@ -1,0 +1,26 @@
+{
+  "ds": "DataSet1",
+  "dims": [
+    "SiteName"
+  ],
+  "info": [
+    "LastBillTime"
+  ],
+  "sub": "",
+  "meas": [
+    "SumNet",
+    "NoOfBills",
+    "ExchBills",
+    "CancelBills",
+    "ExchAmt",
+    "CancelAmt"
+  ],
+  "ratios": [],
+  "dateF": "",
+  "dateMode": "HBS",
+  "fromP": "FromDate",
+  "toP": "",
+  "days": 3,
+  "cliq": "none",
+  "cliqMap": null
+}

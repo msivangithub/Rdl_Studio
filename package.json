@@ -1,0 +1,15 @@
+{
+  "name": "rdl-reports",
+  "version": "2.7.3",
+  "private": true,
+  "description": "SSRS RDL reports rebuilt as React + Node.js (Express) + MSSQL. First report: SDashBoard (Sales dashboard).",
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n server,client -c blue,green \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

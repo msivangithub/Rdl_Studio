@@ -1,0 +1,179 @@
+{
+  "report": "DashBoard",
+  "dataset": "DataSet1",
+  "dims": [
+    "SiteName"
+  ],
+  "sub": "",
+  "measures": [
+    "SumNet",
+    "NoOfBills",
+    "ExchBills",
+    "CancelBills",
+    "ExchAmt",
+    "CancelAmt"
+  ],
+  "ratios": [],
+  "formulas": [
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Parameters!UserLogin.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!SlNo.Value",
+      "meaning": "column SlNo",
+      "sql": "[SlNo]",
+      "js": "(r,row)=>row['SlNo']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!Rownumber.Value",
+      "meaning": "column Rownumber",
+      "sql": "[Rownumber]",
+      "js": "(r,row)=>row['Rownumber']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!FromDate.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!Branch.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!TradeName.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!SiteName.Value",
+      "meaning": "column SiteName",
+      "sql": "[SiteName]",
+      "js": "(r,row)=>row['SiteName']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!LastBillTime.Value",
+      "meaning": "column LastBillTime",
+      "sql": "[LastBillTime]",
+      "js": "(r,row)=>row['LastBillTime']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!NoOfBills.Value",
+      "meaning": "column NoOfBills",
+      "sql": "[NoOfBills]",
+      "js": "(r,row)=>row['NoOfBills']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!NetSales.Value/Fields!NoOfBills.Value",
+      "meaning": "row expression",
+      "sql": "[NetSales]/ NULLIF([NoOfBills], 0)",
+      "js": "(r,row)=>row['NetSales']/row['NoOfBills']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!ExchBills.Value",
+      "meaning": "column ExchBills",
+      "sql": "[ExchBills]",
+      "js": "(r,row)=>row['ExchBills']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!ExchAmt.Value",
+      "meaning": "column ExchAmt",
+      "sql": "[ExchAmt]",
+      "js": "(r,row)=>row['ExchAmt']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!CancelBills.Value",
+      "meaning": "column CancelBills",
+      "sql": "[CancelBills]",
+      "js": "(r,row)=>row['CancelBills']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!CancelAmt.Value",
+      "meaning": "column CancelAmt",
+      "sql": "[CancelAmt]",
+      "js": "(r,row)=>row['CancelAmt']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!NetSales.Value",
+      "meaning": "column NetSales",
+      "sql": "[NetSales]",
+      "js": "(r,row)=>row['NetSales']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Sum(Fields!SumNet.Value)",
+      "meaning": "total Σ SumNet",
+      "sql": "SUM([SumNet])",
+      "js": "(r,row)=>sum(r,'SumNet')"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=\"Report Date On : \"+FORMAT(Parameters!FromDate.Value,\"dd-MM-yyyy\")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Globals!ExecutionTime",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=User!UserID",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Today()",
+      "meaning": "row expression",
+      "sql": null,
+      "js": null
+    }
+  ]
+}

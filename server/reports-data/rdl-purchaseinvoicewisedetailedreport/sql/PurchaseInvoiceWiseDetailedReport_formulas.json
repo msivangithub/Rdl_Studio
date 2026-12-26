@@ -1,0 +1,384 @@
+{
+  "report": "PurchaseInvoiceWiseDetailedReport",
+  "dataset": "DataSet1",
+  "dims": [
+    "Branchid",
+    "City",
+    "Vend_name",
+    "EntryDate",
+    "InvoiceNo",
+    "InvoiceDate",
+    "CatName"
+  ],
+  "sub": "City",
+  "measures": [
+    "PurQty",
+    "PurValue",
+    "PurRetQty",
+    "PRetValue",
+    "TransferOut",
+    "TransferIn",
+    "OtherIn",
+    "SalesQty",
+    "SalesValue",
+    "SalesRet",
+    "SalesRetValue",
+    "OtherOut",
+    "BalQty",
+    "BalQtyValu",
+    "MRP_SPL"
+  ],
+  "ratios": [
+    {
+      "name": "Ratio1",
+      "sql": "SUM([PurValue])/ NULLIF(SUM([PurQty]), 0)",
+      "e": "=Sum(Fields!PurValue.Value)/Sum(Fields!PurQty.Value)"
+    }
+  ],
+  "formulas": [
+    {
+      "uses": 4,
+      "name": "",
+      "expression": "=Fields!City.Value",
+      "meaning": "column City",
+      "sql": "[City]",
+      "js": "(r,row)=>row['City']"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!Vend_name.Value",
+      "meaning": "column Vend_name",
+      "sql": "[Vend_name]",
+      "js": "(r,row)=>row['Vend_name']"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!CatName.Value",
+      "meaning": "column CatName",
+      "sql": "[CatName]",
+      "js": "(r,row)=>row['CatName']"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!PurQty.Value)",
+      "meaning": "total Σ PurQty",
+      "sql": "SUM([PurQty])",
+      "js": "(r,row)=>sum(r,'PurQty')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!PurValue.Value)",
+      "meaning": "total Σ PurValue",
+      "sql": "SUM([PurValue])",
+      "js": "(r,row)=>sum(r,'PurValue')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!PurRetQty.Value)",
+      "meaning": "total Σ PurRetQty",
+      "sql": "SUM([PurRetQty])",
+      "js": "(r,row)=>sum(r,'PurRetQty')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!PRetValue.Value)",
+      "meaning": "total Σ PRetValue",
+      "sql": "SUM([PRetValue])",
+      "js": "(r,row)=>sum(r,'PRetValue')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!PurQty.Value)-Sum(Fields!PurRetQty.Value)",
+      "meaning": "row expression",
+      "sql": "SUM([PurQty])-SUM([PurRetQty])",
+      "js": "(r,row)=>sum(r,'PurQty')-sum(r,'PurRetQty')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!PurValue.Value)-Sum(Fields!PRetValue.Value)",
+      "meaning": "row expression",
+      "sql": "SUM([PurValue])-SUM([PRetValue])",
+      "js": "(r,row)=>sum(r,'PurValue')-sum(r,'PRetValue')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!TransferOut.Value)",
+      "meaning": "total Σ TransferOut",
+      "sql": "SUM([TransferOut])",
+      "js": "(r,row)=>sum(r,'TransferOut')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!TransferIn.Value)",
+      "meaning": "total Σ TransferIn",
+      "sql": "SUM([TransferIn])",
+      "js": "(r,row)=>sum(r,'TransferIn')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!OtherIn.Value)",
+      "meaning": "total Σ OtherIn",
+      "sql": "SUM([OtherIn])",
+      "js": "(r,row)=>sum(r,'OtherIn')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!SalesQty.Value)",
+      "meaning": "total Σ SalesQty",
+      "sql": "SUM([SalesQty])",
+      "js": "(r,row)=>sum(r,'SalesQty')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!SalesValue.Value)",
+      "meaning": "total Σ SalesValue",
+      "sql": "SUM([SalesValue])",
+      "js": "(r,row)=>sum(r,'SalesValue')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!SalesRet.Value)",
+      "meaning": "total Σ SalesRet",
+      "sql": "SUM([SalesRet])",
+      "js": "(r,row)=>sum(r,'SalesRet')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!SalesRetValue.Value)",
+      "meaning": "total Σ SalesRetValue",
+      "sql": "SUM([SalesRetValue])",
+      "js": "(r,row)=>sum(r,'SalesRetValue')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!OtherOut.Value)",
+      "meaning": "total Σ OtherOut",
+      "sql": "SUM([OtherOut])",
+      "js": "(r,row)=>sum(r,'OtherOut')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!BalQty.Value)",
+      "meaning": "total Σ BalQty",
+      "sql": "SUM([BalQty])",
+      "js": "(r,row)=>sum(r,'BalQty')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!BalQtyValu.Value)",
+      "meaning": "total Σ BalQtyValu",
+      "sql": "SUM([BalQtyValu])",
+      "js": "(r,row)=>sum(r,'BalQtyValu')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Sum(Fields!Proft.Value)",
+      "meaning": "total Σ Proft",
+      "sql": "SUM([Proft])",
+      "js": "(r,row)=>sum(r,'Proft')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!Branchid.Value",
+      "meaning": "column Branchid",
+      "sql": "[Branchid]",
+      "js": "(r,row)=>row['Branchid']"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!EntryDate.Value",
+      "meaning": "column EntryDate",
+      "sql": "[EntryDate]",
+      "js": "(r,row)=>row['EntryDate']"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!InvoiceNo.Value",
+      "meaning": "column InvoiceNo",
+      "sql": "[InvoiceNo]",
+      "js": "(r,row)=>row['InvoiceNo']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Parameters!UserLogin.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!InvoiceDate.Value",
+      "meaning": "column InvoiceDate",
+      "sql": "[InvoiceDate]",
+      "js": "(r,row)=>row['InvoiceDate']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!FromDate.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!ToDate.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!VendorList.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!Branch.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=(Fields!PurValue.Value)/(Fields!PurQty.Value)",
+      "meaning": "row expression",
+      "sql": "([PurValue])/([PurQty])",
+      "js": "(r,row)=>(row['PurValue'])/(row['PurQty'])"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=((Fields!SalesValue.Value-Fields!SalesRetValue.Value) - (Fields!SalesQty.Value*Fields!DRate.Value))",
+      "meaning": "row expression",
+      "sql": "(([SalesValue]-[SalesRetValue]) - ([SalesQty]*[DRate]))",
+      "js": "(r,row)=>((row['SalesValue']-row['SalesRetValue']) - (row['SalesQty']*row['DRate']))"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!TradeName.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!Piid.Value",
+      "meaning": "column Piid",
+      "sql": "[Piid]",
+      "js": "(r,row)=>row['Piid']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!Size.Value",
+      "meaning": "column Size",
+      "sql": "[Size]",
+      "js": "(r,row)=>row['Size']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Max(Fields!Age.Value)",
+      "meaning": "row expression",
+      "sql": "MAX([Age])",
+      "js": "(r,row)=>Max(row['Age'])"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!Department.Value",
+      "meaning": "column Department",
+      "sql": "[Department]",
+      "js": "(r,row)=>row['Department']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Sum(Fields!PurValue.Value)/Sum(Fields!PurQty.Value)",
+      "meaning": "ratio Σ PurValue ÷ Σ PurQty",
+      "sql": "SUM([PurValue])/ NULLIF(SUM([PurQty]), 0)",
+      "js": "(r,row)=>sum(r,'PurValue')/sum(r,'PurQty')"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Sum(Fields!MRP_SPL.Value)",
+      "meaning": "total Σ MRP_SPL",
+      "sql": "SUM([MRP_SPL])",
+      "js": "(r,row)=>sum(r,'MRP_SPL')"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=(Sum(Fields!SalesQty.Value)-Sum(Fields!SalesRet.Value))/(Sum(Fields!PurQty.Value)-Sum(Fields!PurRetQty.Value))",
+      "meaning": "row expression",
+      "sql": "(SUM([SalesQty])-SUM([SalesRet]))/(SUM([PurQty])-SUM([PurRetQty]))",
+      "js": "(r,row)=>(sum(r,'SalesQty')-sum(r,'SalesRet'))/(sum(r,'PurQty')-sum(r,'PurRetQty'))"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Format(Fields!InvoiceDate.Value,\"dd-MM-yyyy\")",
+      "meaning": "row expression",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!TradeName.Value+\" PurchaseInvoiceReport From \"+format(Parameters!FromDate.Value,\"dd-MM-yyyy\")+\" ToDate \"+format(Parameters!ToDate.Value,\"dd-MM-yyyy\")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Globals!ExecutionTime",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=User!UserID",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    }
+  ]
+}

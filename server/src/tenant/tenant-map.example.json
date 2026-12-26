@@ -1,0 +1,33 @@
+{
+  "_help": "How RC26masterDB is read. Copy to server/tenant-map.json and adjust. users = the people who log in (webapp.clientmaster_child), clients = one row per company with its SQL Server connection (webapp.clientmaster). See LOGIN.md.",
+  "users": {
+    "table": "webapp.clientmaster_child",
+    "clientId": "ClientId",
+    "login": ["ClientName", "EmailId"],
+    "password": ["ClientPassword", "AltPassword"],
+    "name": "ClientName",
+    "userType": "UserType",
+    "status": "Status",
+    "activeValues": ["ACTIVE"]
+  },
+  "clients": {
+    "table": "webapp.clientmaster",
+    "clientId": "ClientId",
+    "ownerCanLogin": true,
+    "login": ["ClientName", "EmailId"],
+    "password": ["ClientPassword", "AltPassword"],
+    "name": "ClientName",
+    "company": "CompName",
+    "branch": "BranchName",
+    "sqlServer": "SQLServerId",
+    "sqlPort": "",
+    "sqlDatabase": "SQLDBName",
+    "sqlUser": "SQLUserName",
+    "sqlPassword": "SQLPassword",
+    "sqlSchema": "SQLSchemaName",
+    "ready": "DataBaseCreated",
+    "readyValues": [],
+    "countryCode": "Country"
+  },
+  "passwordMode": "auto"
+}

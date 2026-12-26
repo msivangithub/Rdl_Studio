@@ -1,0 +1,45 @@
+{
+  "ds": "DataSet1",
+  "dims": [
+    "Branchid",
+    "City",
+    "Vend_name",
+    "EntryDate",
+    "InvoiceNo",
+    "InvoiceDate",
+    "CatName"
+  ],
+  "info": [],
+  "sub": "City",
+  "meas": [
+    "PurQty",
+    "PurValue",
+    "PurRetQty",
+    "PRetValue",
+    "TransferOut",
+    "TransferIn",
+    "OtherIn",
+    "SalesQty",
+    "SalesValue",
+    "SalesRet",
+    "SalesRetValue",
+    "OtherOut",
+    "BalQty",
+    "BalQtyValu",
+    "MRP_SPL"
+  ],
+  "ratios": [
+    {
+      "name": "Ratio1",
+      "sql": "SUM([PurValue])/ NULLIF(SUM([PurQty]), 0)",
+      "e": "=Sum(Fields!PurValue.Value)/Sum(Fields!PurQty.Value)"
+    }
+  ],
+  "dateF": "EntryDate",
+  "dateMode": "HBS",
+  "fromP": "FromDate",
+  "toP": "ToDate",
+  "days": 3,
+  "cliq": "none",
+  "cliqMap": null
+}

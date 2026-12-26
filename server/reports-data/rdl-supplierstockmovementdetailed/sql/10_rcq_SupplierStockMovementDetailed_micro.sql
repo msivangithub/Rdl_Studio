@@ -1,0 +1,556 @@
+/* =====================================================================
+   CLIQinteliQ RDL Studio — SupplierStockMovementDetailed.rdl   (generated 2026-12-16)
+   RUN ON: the ERP database, as a DBA. SQL Server 2008 or later. Only schema rcq is touched.
+   Micro model for no-wait dashboards:
+     rcq.SupplierStockMovementDetailed_Fact   every row of DataSet1, with a real date column Dt         (refreshed by date range)
+     rcq.SupplierStockMovementDetailed_Agg    day × dimension × member × Branchid with all measures      (what screens read)
+     rcq.fn_SupplierStockMovementDetailed_By(@Dim, @From, @To)      instant totals + report ratios for any dimension
+     rcq.fn_SupplierStockMovementDetailed_BySub(@Dim, @From, @To)   the same split by Branchid
+     rcq.usp_SupplierStockMovementDetailed_DataSet1   the report query unchanged (baseline for validation)
+     rcq.usp_SupplierStockMovementDetailed_Refresh   loads Fact + Agg month by month: EXEC rcq.usp_SupplierStockMovementDetailed_Refresh @Days = 3
+   Dimensions: PartyName, customeArticle, Branchid, MNID, Refno · measures: OPQTY, OPVALUE, OPMRPVALUE, RECQTY, RECVALUE, RECMRPVALUE, EXPQTY, EXPVALUE, EXPMRPVALUE, RETURNQTY, RETURNVALUE, RETURNMRPVALUE, BRANCHRETQTY, BRANCHRETVALUE, BRANCHRETMRPVALUE, POSQTY, POSVALUE, POSMRPVALUE, POSRETQTY, POSRETVALUE, POSRETMRPVALUE, EXCESSQTY, EXCESSVALUE, EXCESSMRPVALUE, SHORTQTY, SHORTVALUE, SHORTMRPVALUE, BALQTY, BALVALUE, BALMRPVALUE · date: EntryDate (HBS)
+   ===================================================================== */
+SET NOCOUNT ON;
+GO
+IF SCHEMA_ID('rcq') IS NULL EXEC('CREATE SCHEMA rcq');
+GO
+IF OBJECT_ID('rcq.RefreshLog', 'U') IS NULL
+CREATE TABLE rcq.RefreshLog(LogId INT IDENTITY(1,1) PRIMARY KEY, Report NVARCHAR(100) NOT NULL, FromDate DATE NULL, ToDate DATE NULL,
+  FactRows INT NULL, AggRows INT NULL, Ms INT NULL, Status NVARCHAR(10) NOT NULL, Message NVARCHAR(400) NULL, At DATETIME NOT NULL DEFAULT(GETDATE()));
+GO
+
+/* ---------- report queries as procedures ---------- */
+/* ---------- DataSet1: the report query unchanged (fields: Branchid, itemcode, PartyName, Type, MNID, OPQTY, RECQTY, RECVALUE, OPVALUE, RECMRPVALUE, OPMRPVALUE, EXPQTY, RETURNQTY, EXPVALUE, RETURNVALUE, EXPMRPVALUE, RETURNMRPVALUE, BRANCHRETQTY, BRANCHRETVALUE, BRANCHRETMRPVALUE, POSQTY, POSVALUE, POSMRPVALUE, POSRETQTY, POSRETVALUE, POSRETMRPVALUE, EXCESSQTY, EXCESSVALUE, EXCESSMRPVALUE, SHORTQTY, SHORTVALUE, SHORTMRPVALUE, BALQTY, BALVALUE, BALMRPVALUE, customeArticle, Refno, EntryDate, Age) ---------- */
+IF OBJECT_ID('rcq.usp_SupplierStockMovementDetailed_DataSet1', 'P') IS NOT NULL DROP PROCEDURE rcq.usp_SupplierStockMovementDetailed_DataSet1;
+GO
+CREATE PROCEDURE rcq.usp_SupplierStockMovementDetailed_DataSet1
+    @Groupwise NVARCHAR(MAX) = N'All',
+    @Supplier NVARCHAR(MAX) = N'All',
+    @Bill NVARCHAR(MAX) = N'All',
+    @Branch NVARCHAR(MAX) = N'All',
+    @FromDate DATETIME = NULL,
+    @ToDate DATETIME = NULL
+AS
+BEGIN
+SET NOCOUNT ON;
+-- First, materialize split results into temp tables
+-- CHANGE: Use NVARCHAR(MAX) to match fnSplit return type
+DECLARE @GroupwiseItems TABLE (Item NVARCHAR(MAX));
+DECLARE @SupplierItems TABLE (Item NVARCHAR(MAX));
+DECLARE @BillItems TABLE (Item NVARCHAR(MAX));
+DECLARE @BranchItems TABLE (Item NVARCHAR(MAX));
+DECLARE @StrSup NVARCHAR(MAX), @StrBill NVARCHAR(MAX);
+
+-- Use temp tables for splits (avoids repeated function calls)
+INSERT INTO @GroupwiseItems 
+SELECT DISTINCT Item 
+FROM dbo.fnSplit(@Groupwise, N',');  -- Note: N',' for NVARCHAR delimiter
+
+INSERT INTO @SupplierItems 
+SELECT DISTINCT Item 
+FROM dbo.fnSplit(@Supplier, N',');
+
+INSERT INTO @BillItems 
+SELECT DISTINCT Item 
+FROM dbo.fnSplit(@Bill, N',');
+
+INSERT INTO @BranchItems 
+SELECT DISTINCT Item 
+FROM dbo.fnSplit(@Branch, N',');
+
+-- Set supplier/bill filters
+IF EXISTS(SELECT 1 FROM @SupplierItems WHERE Item = 'All') 
+    SET @StrSup = NULL 
+ELSE 
+    SET @StrSup = @Supplier;
+    
+IF EXISTS(SELECT 1 FROM @BillItems WHERE Item = 'All') 
+    SET @StrBill = NULL 
+ELSE 
+    SET @StrBill = @Bill;
+
+-- Date conversion
+DECLARE @intFromDate INT, @intToDate INT;
+SELECT @intFromDate = dbo.englishHBS(CONVERT(VARCHAR, @FromDate, 105));
+SELECT @intToDate = dbo.englishHBS(CONVERT(VARCHAR, @ToDate, 105));
+
+-- Step 1: Get filtered items
+SELECT 
+    ID.ItemCode,
+    ID.PartyName,
+    ID.MNID,
+    ID.S_MRP,
+    ID.PartyCode,
+    ID.DivName,
+    ID.SDMName,
+    ID.CatName,
+    ID.SCMName,
+    ID.BrandName,
+    ID.StyleName,
+    ID.SizeOfDress,
+    ID.ColorName,
+    ID.DesName,
+    ID.Verticle1
+INTO #FilteredItems
+FROM Mya_ItemDetails ID WITH(NOLOCK)
+WHERE 
+    (@StrSup IS NULL OR ID.PartyCode IN (SELECT Item FROM @SupplierItems))
+    AND (@StrBill IS NULL OR ID.MNID IN (SELECT Item FROM @BillItems));
+
+CREATE INDEX IX_Temp_FilteredItems ON #FilteredItems(ItemCode);
+
+-- Step 2: Get stock summary
+-- First part: Transaction summaries
+SELECT 
+    CS.Branchid,
+    CS.Itemcode,
+    0 AS OPQTY,
+    SUM(CASE WHEN CS.Transtype IN ('PI','OP','MR') THEN CS.CURQTY ELSE 0 END) AS RECQTY,
+    ABS(SUM(CASE WHEN CS.Transtype IN ('BT') THEN CS.CURQTY ELSE 0 END)) AS EXPQTY,
+    ABS(SUM(CASE WHEN CS.Transtype IN ('PIR','AGRC') THEN CS.CURQTY ELSE 0 END)) AS RETURNQTY,
+    ABS(SUM(CASE WHEN CS.Transtype IN ('BR','BSRV') THEN CS.CURQTY ELSE 0 END)) AS BRANCHRETQTY,
+    ABS(SUM(CASE WHEN CS.Transtype IN ('POS','SI') THEN CS.CURQTY ELSE 0 END)) AS POSQTY,
+    SUM(CASE WHEN CS.Transtype IN ('SRV','SRV') THEN CS.CURQTY ELSE 0 END) AS POSRETQTY,
+    SUM(CASE WHEN CS.Transtype IN ('EST') THEN CS.CURQTY ELSE 0 END) AS EXCESSQTY,
+    ABS(SUM(CASE WHEN CS.Transtype IN ('STS') THEN CS.CURQTY ELSE 0 END)) AS SHORTQTY,
+    0 AS BALQTY
+INTO #TransactionSummary
+FROM Mya_ClosingStock CS WITH(NOLOCK)
+WHERE CS.Branchid IN (SELECT Item FROM @BranchItems)
+    AND CS.Itemcode IN (SELECT ItemCode FROM #FilteredItems)
+    -- Uncomment if you need date filter:
+    -- AND CS.TransDate BETWEEN @intFromDate AND @intToDate
+GROUP BY CS.Branchid, CS.Itemcode;
+
+-- Second part: Balance quantities
+INSERT INTO #TransactionSummary
+SELECT 
+    CS.Branchid,
+    CS.Itemcode,
+    0 AS OPQTY,
+    0 AS RECQTY,
+    0 AS EXPQTY,
+    0 AS RETURNQTY,
+    0 AS BRANCHRETQTY,
+    0 AS POSQTY,
+    0 AS POSRETQTY,
+    0 AS EXCESSQTY,
+    0 AS SHORTQTY,
+    SUM(CS.CURQTY) AS BALQTY
+FROM Mya_ClosingStock CS WITH(NOLOCK)
+WHERE CS.Branchid IN (SELECT Item FROM @BranchItems)
+    AND CS.Itemcode IN (SELECT ItemCode FROM #FilteredItems)
+    -- Uncomment if you need date filter:
+    -- AND CS.TransDate <= @intToDate
+GROUP BY CS.Branchid, CS.Itemcode
+HAVING SUM(CS.CURQTY) <> 0;
+
+CREATE INDEX IX_Temp_TransactionSummary ON #TransactionSummary(Branchid, Itemcode);
+
+-- Step 3: Main query
+SELECT 
+    BM.Branchid,
+    TS.Itemcode,
+    FI.PartyName,
+    FI.MNID,
+    CASE WHEN BM.Unit = 'Warehouse' THEN '1' ELSE '0' END AS Type,
+    
+    SUM(TS.OPQTY) AS [OPQTY],
+    SUM(TS.OPQTY * PL.NetRate) AS [OPVALUE],
+    SUM(TS.OPQTY * FI.S_MRP) AS [OPMRPVALUE],
+    
+    SUM(TS.RECQTY) AS [RECQTY],
+    SUM(TS.RECQTY * PL.NetRate) AS [RECVALUE],
+    SUM(TS.RECQTY * FI.S_MRP) AS [RECMRPVALUE],
+    
+    SUM(TS.EXPQTY) AS [EXPQTY],
+    SUM(TS.EXPQTY * PL.NetRate) AS [EXPVALUE],
+    SUM(TS.EXPQTY * FI.S_MRP) AS [EXPMRPVALUE],
+    
+    SUM(TS.RETURNQTY) AS [RETURNQTY],
+    SUM(TS.RETURNQTY * PL.NetRate) AS [RETURNVALUE],
+    SUM(TS.RETURNQTY * FI.S_MRP) AS [RETURNMRPVALUE],
+    
+    SUM(TS.BRANCHRETQTY) AS [BRANCHRETQTY],
+    SUM(TS.BRANCHRETQTY * PL.NetRate) AS [BRANCHRETVALUE],
+    SUM(TS.BRANCHRETQTY * FI.S_MRP) AS [BRANCHRETMRPVALUE],
+    
+    SUM(TS.POSQTY) AS [POSQTY],
+    SUM(TS.POSQTY * PL.NetRate) AS [POSVALUE],
+    SUM(TS.POSQTY * FI.S_MRP) AS [POSMRPVALUE],
+    
+    SUM(TS.POSRETQTY) AS [POSRETQTY],
+    SUM(TS.POSRETQTY * PL.NetRate) AS [POSRETVALUE],
+    SUM(TS.POSRETQTY * FI.S_MRP) AS [POSRETMRPVALUE],
+    
+    SUM(TS.EXCESSQTY) AS [EXCESSQTY],
+    SUM(TS.EXCESSQTY * PL.NetRate) AS [EXCESSVALUE],
+    SUM(TS.EXCESSQTY * FI.S_MRP) AS [EXCESSMRPVALUE],
+    
+    SUM(TS.SHORTQTY) AS [SHORTQTY],
+    SUM(TS.SHORTQTY * PL.NetRate) AS [SHORTVALUE],
+    SUM(TS.SHORTQTY * FI.S_MRP) AS [SHORTMRPVALUE],
+    
+    SUM(TS.BALQTY) AS [BALQTY],
+    SUM(TS.BALQTY * PL.NetRate) AS [BALVALUE],
+    SUM(TS.BALQTY * FI.S_MRP) AS [BALMRPVALUE],
+    
+    -- Build custom article string
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'Itemcode') THEN TS.Itemcode + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'Branchid') THEN BM.Branchid + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'PartyName') THEN FI.PartyName + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'DivName') THEN FI.DivName + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'SDMName') THEN FI.SDMName + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'CatName') THEN FI.CatName + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'SCMName') THEN FI.SCMName + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'BrandName') THEN FI.BrandName + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'StyleName') THEN FI.StyleName + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'SizeOfDress') THEN FI.SizeOfDress + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'ColorName') THEN FI.ColorName + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'DesName') THEN FI.DesName + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'CRef') THEN FI.Verticle1 + ' ~ ' ELSE '' END +
+    CASE WHEN EXISTS(SELECT 1 FROM @GroupwiseItems WHERE Item = 'S_MRP') THEN CONVERT(NVARCHAR(50), CONVERT(MONEY, FI.S_MRP)) ELSE '' END AS [customeArticle],
+    
+    Inv.Refno,
+    dbo.converthbsdate(Inv.Transdate) AS [EntryDate],
+    DATEDIFF(DAY, CAST(dbo.converthbsdate(Inv.Transdate) AS DATETIME), GETDATE()) AS Age
+    
+FROM #TransactionSummary TS
+INNER JOIN Mya_ItemPriceList PL WITH(NOLOCK) 
+    ON PL.Itemcode = TS.Itemcode 
+    AND PL.Branchid = TS.Branchid
+INNER JOIN #FilteredItems FI 
+    ON FI.ItemCode = TS.Itemcode
+INNER JOIN BRANCHMASTER BM 
+    ON BM.ID = TS.Branchid
+INNER JOIN Mya_Globalinv Inv WITH(NOLOCK) 
+    ON Inv.Itemcode = FI.Itemcode 
+    AND FI.mnid = inv.tranno
+    
+GROUP BY 
+    BM.Branchid, 
+    BM.Unit,
+    TS.Itemcode,
+    FI.PartyName,
+    FI.MNID,
+    FI.DivName,
+    FI.SDMName,
+    FI.CatName,
+    FI.SCMName,
+    FI.BrandName,
+    FI.StyleName,
+    FI.SizeOfDress,
+    FI.ColorName,
+    FI.DesName,
+    FI.Verticle1,
+    FI.S_MRP,
+    Inv.Refno,
+    Inv.Transdate;
+    
+-- Clean up temp tables
+IF OBJECT_ID('tempdb..#FilteredItems') IS NOT NULL DROP TABLE #FilteredItems;
+IF OBJECT_ID('tempdb..#TransactionSummary') IS NOT NULL DROP TABLE #TransactionSummary;
+END
+GO
+
+/* ---------- DataSet2: the report query unchanged (fields: SiteCode, SiteName) ---------- */
+IF OBJECT_ID('rcq.usp_SupplierStockMovementDetailed_DataSet2', 'P') IS NOT NULL DROP PROCEDURE rcq.usp_SupplierStockMovementDetailed_DataSet2;
+GO
+CREATE PROCEDURE rcq.usp_SupplierStockMovementDetailed_DataSet2
+    
+AS
+BEGIN
+SET NOCOUNT ON;
+Select Id [SiteCode],(Case When Branchid='' Then Name else Branchid End) [SiteName] from Branchmaster where status='s'
+END
+GO
+
+/* ---------- DataSet3: the report query unchanged (fields: ID, ColumnName) ---------- */
+IF OBJECT_ID('rcq.usp_SupplierStockMovementDetailed_DataSet3', 'P') IS NOT NULL DROP PROCEDURE rcq.usp_SupplierStockMovementDetailed_DataSet3;
+GO
+CREATE PROCEDURE rcq.usp_SupplierStockMovementDetailed_DataSet3
+    
+AS
+BEGIN
+SET NOCOUNT ON;
+SELECT 1 ID, 'OP_QTY' AS ColumnName UNION
+SELECT 2 ID, 'OP_VALUE' AS ColumnName UNION 
+SELECT 3 ID, 'OP_MRP' AS ColumnName UNION
+SELECT 4 ID, 'REC_QTY' AS ColumnName UNION
+SELECT 5 ID, 'REC_VALUE' AS ColumnName UNION
+SELECT 6 ID, 'REC_MRP' AS ColumnName UNION
+SELECT 7 ID, 'EXP_QTY' AS ColumnName UNION
+SELECT 8 ID, 'EXP_VALUE' AS ColumnName UNION
+SELECT 9 ID, 'EXP_MRP' AS ColumnName UNION
+SELECT 10 ID, 'RET_QTY' AS ColumnName UNION
+SELECT 11 ID, 'RET_VALUE' AS ColumnName UNION
+SELECT 12 ID, 'RET_MRP' AS ColumnName UNION
+SELECT 13 ID,'BR_QTY' AS ColumnName UNION
+SELECT 14 ID,'BR_VALUE' AS ColumnName UNION
+SELECT 15 ID,'BR_MRP' AS ColumnName UNION
+SELECT 16 ID,'POS_QTY' AS ColumnName UNION
+SELECT 17 ID,'POS_VALUE' AS ColumnName UNION
+SELECT 18 ID,'POS_MRP' AS ColumnName UNION
+SELECT 19 ID,'POS_RT_QTY' AS ColumnName UNION
+SELECT 20 ID,'POS_RT_VALUE' AS ColumnName UNION
+SELECT 21 ID,'POS_RT_MRP' AS ColumnName UNION
+SELECT 22 ID,'EST_QTY' AS ColumnName UNION
+SELECT 23 ID,'EST_VALUE' AS ColumnName UNION
+SELECT 24 ID,'EST_MRP' AS ColumnName UNION
+SELECT 25 ID,'STS_QTY' AS ColumnName UNION
+SELECT 26 ID,'STS_VALUE' AS ColumnName UNION
+SELECT 27 ID,'STS_MRP' AS ColumnName UNION
+SELECT 28 ID,'BAL_QTY' AS ColumnName UNION
+SELECT 29 ID,'BAL_VALUE' AS ColumnName UNION
+SELECT 30 ID,'BAL_MRP' AS ColumnName
+END
+GO
+
+/* ---------- DataSet4: the report query unchanged (fields: Sl, PartyCode, PartyName) ---------- */
+IF OBJECT_ID('rcq.usp_SupplierStockMovementDetailed_DataSet4', 'P') IS NOT NULL DROP PROCEDURE rcq.usp_SupplierStockMovementDetailed_DataSet4;
+GO
+CREATE PROCEDURE rcq.usp_SupplierStockMovementDetailed_DataSet4
+    
+AS
+BEGIN
+SET NOCOUNT ON;
+Select '1' Sl, 'All' [PartyCode],'All' [PartyName]
+Union All
+Select '2' sl, Vend_uid [PartyCode],Vend_Name [PartyName]
+From Vendormaster where Status_id='S'
+order by  sl,PartyName
+END
+GO
+
+/* ---------- DataSet5: the report query unchanged (fields: ID, REF, LABEL) ---------- */
+IF OBJECT_ID('rcq.usp_SupplierStockMovementDetailed_DataSet5', 'P') IS NOT NULL DROP PROCEDURE rcq.usp_SupplierStockMovementDetailed_DataSet5;
+GO
+CREATE PROCEDURE rcq.usp_SupplierStockMovementDetailed_DataSet5
+    @Supplier NVARCHAR(MAX) = N'All'
+AS
+BEGIN
+SET NOCOUNT ON;
+SELECT ID,REF,LABEL FROM 
+(
+SELECT 'ALL' ID , 'ALL' REF, 'ALL' LABEL
+UNION ALL
+select PIID ID ,REFNO,Ven_CashID from M_PurchaseInvoice WHERE PISTATUS='S'
+UNION ALL
+select MRID,REFNO,Ven_CashID From M_Materialreceipt WHERE MRSTATUS='S'
+) AS A WHERE (@Supplier = N'All' OR CAST(a.LABEL AS NVARCHAR(100)) IN (SELECT Item FROM dbo.fnSplit(@Supplier, ',')))
+END
+GO
+
+/* ---------- micro fact: every row of DataSet1 ---------- */
+IF OBJECT_ID('rcq.SupplierStockMovementDetailed_Fact', 'U') IS NULL
+CREATE TABLE rcq.SupplierStockMovementDetailed_Fact(
+  [Branchid] NVARCHAR(400) NULL,
+  [itemcode] NVARCHAR(400) NULL,
+  [PartyName] NVARCHAR(400) NULL,
+  [MNID] NVARCHAR(400) NULL,
+  [Type] NVARCHAR(400) NULL,
+  [OPQTY] DECIMAL(19,4) NULL,
+  [OPVALUE] DECIMAL(19,4) NULL,
+  [OPMRPVALUE] DECIMAL(19,4) NULL,
+  [RECQTY] DECIMAL(19,4) NULL,
+  [RECVALUE] DECIMAL(19,4) NULL,
+  [RECMRPVALUE] DECIMAL(19,4) NULL,
+  [EXPQTY] DECIMAL(19,4) NULL,
+  [EXPVALUE] DECIMAL(19,4) NULL,
+  [EXPMRPVALUE] DECIMAL(19,4) NULL,
+  [RETURNQTY] DECIMAL(19,4) NULL,
+  [RETURNVALUE] DECIMAL(19,4) NULL,
+  [RETURNMRPVALUE] DECIMAL(19,4) NULL,
+  [BRANCHRETQTY] DECIMAL(19,4) NULL,
+  [BRANCHRETVALUE] DECIMAL(19,4) NULL,
+  [BRANCHRETMRPVALUE] DECIMAL(19,4) NULL,
+  [POSQTY] DECIMAL(19,4) NULL,
+  [POSVALUE] DECIMAL(19,4) NULL,
+  [POSMRPVALUE] DECIMAL(19,4) NULL,
+  [POSRETQTY] DECIMAL(19,4) NULL,
+  [POSRETVALUE] DECIMAL(19,4) NULL,
+  [POSRETMRPVALUE] DECIMAL(19,4) NULL,
+  [EXCESSQTY] DECIMAL(19,4) NULL,
+  [EXCESSVALUE] DECIMAL(19,4) NULL,
+  [EXCESSMRPVALUE] DECIMAL(19,4) NULL,
+  [SHORTQTY] DECIMAL(19,4) NULL,
+  [SHORTVALUE] DECIMAL(19,4) NULL,
+  [SHORTMRPVALUE] DECIMAL(19,4) NULL,
+  [BALQTY] DECIMAL(19,4) NULL,
+  [BALVALUE] DECIMAL(19,4) NULL,
+  [BALMRPVALUE] DECIMAL(19,4) NULL,
+  [customeArticle] NVARCHAR(400) NULL,
+  [Refno] NVARCHAR(400) NULL,
+  [EntryDate] NVARCHAR(40) NULL,
+  [Age] NVARCHAR(400) NULL,
+  Dt DATE NULL,
+  LoadedAt DATETIME NOT NULL DEFAULT(GETDATE()));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name = 'IX_SupplierStockMovementDetailed_Fact_Dt' AND object_id = OBJECT_ID('rcq.SupplierStockMovementDetailed_Fact'))
+  CREATE CLUSTERED INDEX IX_SupplierStockMovementDetailed_Fact_Dt ON rcq.SupplierStockMovementDetailed_Fact(Dt);
+GO
+
+/* ---------- micro aggregate: day × dimension × member ---------- */
+IF OBJECT_ID('rcq.SupplierStockMovementDetailed_Agg', 'U') IS NULL
+CREATE TABLE rcq.SupplierStockMovementDetailed_Agg(
+  Dt DATE NOT NULL, Dim NVARCHAR(40) NOT NULL, Member NVARCHAR(400) NOT NULL, Sub NVARCHAR(400) NOT NULL,
+  [OPQTY] DECIMAL(19,4) NULL,
+  [OPVALUE] DECIMAL(19,4) NULL,
+  [OPMRPVALUE] DECIMAL(19,4) NULL,
+  [RECQTY] DECIMAL(19,4) NULL,
+  [RECVALUE] DECIMAL(19,4) NULL,
+  [RECMRPVALUE] DECIMAL(19,4) NULL,
+  [EXPQTY] DECIMAL(19,4) NULL,
+  [EXPVALUE] DECIMAL(19,4) NULL,
+  [EXPMRPVALUE] DECIMAL(19,4) NULL,
+  [RETURNQTY] DECIMAL(19,4) NULL,
+  [RETURNVALUE] DECIMAL(19,4) NULL,
+  [RETURNMRPVALUE] DECIMAL(19,4) NULL,
+  [BRANCHRETQTY] DECIMAL(19,4) NULL,
+  [BRANCHRETVALUE] DECIMAL(19,4) NULL,
+  [BRANCHRETMRPVALUE] DECIMAL(19,4) NULL,
+  [POSQTY] DECIMAL(19,4) NULL,
+  [POSVALUE] DECIMAL(19,4) NULL,
+  [POSMRPVALUE] DECIMAL(19,4) NULL,
+  [POSRETQTY] DECIMAL(19,4) NULL,
+  [POSRETVALUE] DECIMAL(19,4) NULL,
+  [POSRETMRPVALUE] DECIMAL(19,4) NULL,
+  [EXCESSQTY] DECIMAL(19,4) NULL,
+  [EXCESSVALUE] DECIMAL(19,4) NULL,
+  [EXCESSMRPVALUE] DECIMAL(19,4) NULL,
+  [SHORTQTY] DECIMAL(19,4) NULL,
+  [SHORTVALUE] DECIMAL(19,4) NULL,
+  [SHORTMRPVALUE] DECIMAL(19,4) NULL,
+  [BALQTY] DECIMAL(19,4) NULL,
+  [BALVALUE] DECIMAL(19,4) NULL,
+  [BALMRPVALUE] DECIMAL(19,4) NULL,
+  Lines INT NOT NULL);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name = 'IX_SupplierStockMovementDetailed_Agg' AND object_id = OBJECT_ID('rcq.SupplierStockMovementDetailed_Agg'))
+  CREATE CLUSTERED INDEX IX_SupplierStockMovementDetailed_Agg ON rcq.SupplierStockMovementDetailed_Agg(Dim, Dt, Member);
+GO
+
+/* ---------- refresh: month by month, delete + insert, one transaction per month ---------- */
+IF OBJECT_ID('rcq.usp_SupplierStockMovementDetailed_Refresh', 'P') IS NOT NULL DROP PROCEDURE rcq.usp_SupplierStockMovementDetailed_Refresh;
+GO
+CREATE PROCEDURE rcq.usp_SupplierStockMovementDetailed_Refresh @From DATE = NULL, @To DATE = NULL, @Days INT = 3
+AS
+BEGIN
+SET NOCOUNT ON; SET XACT_ABORT ON;
+DECLARE @t0 DATETIME, @d1 DATE, @d2 DATE, @f DATETIME, @t DATETIME, @rows INT, @agg INT, @hbsBase INT;
+SET @t0 = GETDATE(); SET @rows = 0; SET @agg = 0;
+IF @To IS NULL SET @To = CONVERT(DATE, GETDATE());
+IF @From IS NULL SET @From = DATEADD(DAY, -@Days, @To);
+SET @hbsBase = 0; -- ERP dates (englishHBS): (year - 1950) * 416 + month * 32 + day, decoded inline above
+CREATE TABLE #raw(
+  [Branchid] NVARCHAR(400) NULL,
+  [itemcode] NVARCHAR(400) NULL,
+  [PartyName] NVARCHAR(400) NULL,
+  [MNID] NVARCHAR(400) NULL,
+  [Type] NVARCHAR(400) NULL,
+  [OPQTY] DECIMAL(19,4) NULL,
+  [OPVALUE] DECIMAL(19,4) NULL,
+  [OPMRPVALUE] DECIMAL(19,4) NULL,
+  [RECQTY] DECIMAL(19,4) NULL,
+  [RECVALUE] DECIMAL(19,4) NULL,
+  [RECMRPVALUE] DECIMAL(19,4) NULL,
+  [EXPQTY] DECIMAL(19,4) NULL,
+  [EXPVALUE] DECIMAL(19,4) NULL,
+  [EXPMRPVALUE] DECIMAL(19,4) NULL,
+  [RETURNQTY] DECIMAL(19,4) NULL,
+  [RETURNVALUE] DECIMAL(19,4) NULL,
+  [RETURNMRPVALUE] DECIMAL(19,4) NULL,
+  [BRANCHRETQTY] DECIMAL(19,4) NULL,
+  [BRANCHRETVALUE] DECIMAL(19,4) NULL,
+  [BRANCHRETMRPVALUE] DECIMAL(19,4) NULL,
+  [POSQTY] DECIMAL(19,4) NULL,
+  [POSVALUE] DECIMAL(19,4) NULL,
+  [POSMRPVALUE] DECIMAL(19,4) NULL,
+  [POSRETQTY] DECIMAL(19,4) NULL,
+  [POSRETVALUE] DECIMAL(19,4) NULL,
+  [POSRETMRPVALUE] DECIMAL(19,4) NULL,
+  [EXCESSQTY] DECIMAL(19,4) NULL,
+  [EXCESSVALUE] DECIMAL(19,4) NULL,
+  [EXCESSMRPVALUE] DECIMAL(19,4) NULL,
+  [SHORTQTY] DECIMAL(19,4) NULL,
+  [SHORTVALUE] DECIMAL(19,4) NULL,
+  [SHORTMRPVALUE] DECIMAL(19,4) NULL,
+  [BALQTY] DECIMAL(19,4) NULL,
+  [BALVALUE] DECIMAL(19,4) NULL,
+  [BALMRPVALUE] DECIMAL(19,4) NULL,
+  [customeArticle] NVARCHAR(400) NULL,
+  [Refno] NVARCHAR(400) NULL,
+  [EntryDate] NVARCHAR(40) NULL,
+  [Age] NVARCHAR(400) NULL);
+SET @d1 = @From;
+BEGIN TRY
+WHILE @d1 <= @To
+BEGIN
+  SET @d2 = DATEADD(DAY, -1, DATEADD(MONTH, 1, DATEADD(DAY, 1 - DAY(@d1), @d1)));
+  IF @d2 > @To SET @d2 = @To;
+  SET @f = @d1; SET @t = @d2;
+  TRUNCATE TABLE #raw;
+  INSERT INTO #raw EXEC rcq.usp_SupplierStockMovementDetailed_DataSet1 @FromDate = @f, @ToDate = @t;
+  BEGIN TRAN;
+    DELETE FROM rcq.SupplierStockMovementDetailed_Fact WHERE Dt BETWEEN @d1 AND @d2;
+    INSERT INTO rcq.SupplierStockMovementDetailed_Fact([Branchid], [itemcode], [PartyName], [MNID], [Type], [OPQTY], [OPVALUE], [OPMRPVALUE], [RECQTY], [RECVALUE], [RECMRPVALUE], [EXPQTY], [EXPVALUE], [EXPMRPVALUE], [RETURNQTY], [RETURNVALUE], [RETURNMRPVALUE], [BRANCHRETQTY], [BRANCHRETVALUE], [BRANCHRETMRPVALUE], [POSQTY], [POSVALUE], [POSMRPVALUE], [POSRETQTY], [POSRETVALUE], [POSRETMRPVALUE], [EXCESSQTY], [EXCESSVALUE], [EXCESSMRPVALUE], [SHORTQTY], [SHORTVALUE], [SHORTMRPVALUE], [BALQTY], [BALVALUE], [BALMRPVALUE], [customeArticle], [Refno], [EntryDate], [Age], Dt)
+    SELECT [Branchid], [itemcode], [PartyName], [MNID], [Type], [OPQTY], [OPVALUE], [OPMRPVALUE], [RECQTY], [RECVALUE], [RECMRPVALUE], [EXPQTY], [EXPVALUE], [EXPMRPVALUE], [RETURNQTY], [RETURNVALUE], [RETURNMRPVALUE], [BRANCHRETQTY], [BRANCHRETVALUE], [BRANCHRETMRPVALUE], [POSQTY], [POSVALUE], [POSMRPVALUE], [POSRETQTY], [POSRETVALUE], [POSRETMRPVALUE], [EXCESSQTY], [EXCESSVALUE], [EXCESSMRPVALUE], [SHORTQTY], [SHORTVALUE], [SHORTMRPVALUE], [BALQTY], [BALVALUE], [BALMRPVALUE], [customeArticle], [Refno], [EntryDate], [Age], CASE WHEN ISNUMERIC([EntryDate]) = 1 AND LEN([EntryDate]) = 8 AND LEFT([EntryDate], 2) IN ('19', '20') THEN CONVERT(DATE, [EntryDate], 112) WHEN ISNUMERIC([EntryDate]) = 1 AND ISDATE(CAST((CAST([EntryDate] AS INT) / 416 + 1950) * 10000 + ((CAST([EntryDate] AS INT) % 416) / 32) * 100 + CAST([EntryDate] AS INT) % 32 AS CHAR(8))) = 1 THEN CONVERT(DATE, CAST((CAST([EntryDate] AS INT) / 416 + 1950) * 10000 + ((CAST([EntryDate] AS INT) % 416) / 32) * 100 + CAST([EntryDate] AS INT) % 32 AS CHAR(8)), 112) WHEN ISNUMERIC([EntryDate]) = 1 THEN NULL ELSE CONVERT(DATE, [EntryDate]) END FROM #raw;
+    SET @rows = @rows + @@ROWCOUNT;
+    DELETE FROM rcq.SupplierStockMovementDetailed_Agg WHERE Dt BETWEEN @d1 AND @d2;
+    INSERT INTO rcq.SupplierStockMovementDetailed_Agg(Dt, Dim, Member, Sub, [OPQTY], [OPVALUE], [OPMRPVALUE], [RECQTY], [RECVALUE], [RECMRPVALUE], [EXPQTY], [EXPVALUE], [EXPMRPVALUE], [RETURNQTY], [RETURNVALUE], [RETURNMRPVALUE], [BRANCHRETQTY], [BRANCHRETVALUE], [BRANCHRETMRPVALUE], [POSQTY], [POSVALUE], [POSMRPVALUE], [POSRETQTY], [POSRETVALUE], [POSRETMRPVALUE], [EXCESSQTY], [EXCESSVALUE], [EXCESSMRPVALUE], [SHORTQTY], [SHORTVALUE], [SHORTMRPVALUE], [BALQTY], [BALVALUE], [BALMRPVALUE], Lines)
+    SELECT Dt, N'_ALL', ISNULL(CAST(N'All' AS NVARCHAR(400)), N'NA'), N'', SUM([OPQTY]), SUM([OPVALUE]), SUM([OPMRPVALUE]), SUM([RECQTY]), SUM([RECVALUE]), SUM([RECMRPVALUE]), SUM([EXPQTY]), SUM([EXPVALUE]), SUM([EXPMRPVALUE]), SUM([RETURNQTY]), SUM([RETURNVALUE]), SUM([RETURNMRPVALUE]), SUM([BRANCHRETQTY]), SUM([BRANCHRETVALUE]), SUM([BRANCHRETMRPVALUE]), SUM([POSQTY]), SUM([POSVALUE]), SUM([POSMRPVALUE]), SUM([POSRETQTY]), SUM([POSRETVALUE]), SUM([POSRETMRPVALUE]), SUM([EXCESSQTY]), SUM([EXCESSVALUE]), SUM([EXCESSMRPVALUE]), SUM([SHORTQTY]), SUM([SHORTVALUE]), SUM([SHORTMRPVALUE]), SUM([BALQTY]), SUM([BALVALUE]), SUM([BALMRPVALUE]), COUNT(*)
+      FROM rcq.SupplierStockMovementDetailed_Fact WHERE Dt BETWEEN @d1 AND @d2 GROUP BY Dt
+    UNION ALL
+    SELECT Dt, N'PartyName', ISNULL(CAST([PartyName] AS NVARCHAR(400)), N'NA'), ISNULL(CAST([Branchid] AS NVARCHAR(400)), N''), SUM([OPQTY]), SUM([OPVALUE]), SUM([OPMRPVALUE]), SUM([RECQTY]), SUM([RECVALUE]), SUM([RECMRPVALUE]), SUM([EXPQTY]), SUM([EXPVALUE]), SUM([EXPMRPVALUE]), SUM([RETURNQTY]), SUM([RETURNVALUE]), SUM([RETURNMRPVALUE]), SUM([BRANCHRETQTY]), SUM([BRANCHRETVALUE]), SUM([BRANCHRETMRPVALUE]), SUM([POSQTY]), SUM([POSVALUE]), SUM([POSMRPVALUE]), SUM([POSRETQTY]), SUM([POSRETVALUE]), SUM([POSRETMRPVALUE]), SUM([EXCESSQTY]), SUM([EXCESSVALUE]), SUM([EXCESSMRPVALUE]), SUM([SHORTQTY]), SUM([SHORTVALUE]), SUM([SHORTMRPVALUE]), SUM([BALQTY]), SUM([BALVALUE]), SUM([BALMRPVALUE]), COUNT(*)
+      FROM rcq.SupplierStockMovementDetailed_Fact WHERE Dt BETWEEN @d1 AND @d2 GROUP BY Dt, [PartyName], ISNULL(CAST([Branchid] AS NVARCHAR(400)), N'')
+    UNION ALL
+    SELECT Dt, N'customeArticle', ISNULL(CAST([customeArticle] AS NVARCHAR(400)), N'NA'), ISNULL(CAST([Branchid] AS NVARCHAR(400)), N''), SUM([OPQTY]), SUM([OPVALUE]), SUM([OPMRPVALUE]), SUM([RECQTY]), SUM([RECVALUE]), SUM([RECMRPVALUE]), SUM([EXPQTY]), SUM([EXPVALUE]), SUM([EXPMRPVALUE]), SUM([RETURNQTY]), SUM([RETURNVALUE]), SUM([RETURNMRPVALUE]), SUM([BRANCHRETQTY]), SUM([BRANCHRETVALUE]), SUM([BRANCHRETMRPVALUE]), SUM([POSQTY]), SUM([POSVALUE]), SUM([POSMRPVALUE]), SUM([POSRETQTY]), SUM([POSRETVALUE]), SUM([POSRETMRPVALUE]), SUM([EXCESSQTY]), SUM([EXCESSVALUE]), SUM([EXCESSMRPVALUE]), SUM([SHORTQTY]), SUM([SHORTVALUE]), SUM([SHORTMRPVALUE]), SUM([BALQTY]), SUM([BALVALUE]), SUM([BALMRPVALUE]), COUNT(*)
+      FROM rcq.SupplierStockMovementDetailed_Fact WHERE Dt BETWEEN @d1 AND @d2 GROUP BY Dt, [customeArticle], ISNULL(CAST([Branchid] AS NVARCHAR(400)), N'')
+    UNION ALL
+    SELECT Dt, N'Branchid', ISNULL(CAST([Branchid] AS NVARCHAR(400)), N'NA'), N'', SUM([OPQTY]), SUM([OPVALUE]), SUM([OPMRPVALUE]), SUM([RECQTY]), SUM([RECVALUE]), SUM([RECMRPVALUE]), SUM([EXPQTY]), SUM([EXPVALUE]), SUM([EXPMRPVALUE]), SUM([RETURNQTY]), SUM([RETURNVALUE]), SUM([RETURNMRPVALUE]), SUM([BRANCHRETQTY]), SUM([BRANCHRETVALUE]), SUM([BRANCHRETMRPVALUE]), SUM([POSQTY]), SUM([POSVALUE]), SUM([POSMRPVALUE]), SUM([POSRETQTY]), SUM([POSRETVALUE]), SUM([POSRETMRPVALUE]), SUM([EXCESSQTY]), SUM([EXCESSVALUE]), SUM([EXCESSMRPVALUE]), SUM([SHORTQTY]), SUM([SHORTVALUE]), SUM([SHORTMRPVALUE]), SUM([BALQTY]), SUM([BALVALUE]), SUM([BALMRPVALUE]), COUNT(*)
+      FROM rcq.SupplierStockMovementDetailed_Fact WHERE Dt BETWEEN @d1 AND @d2 GROUP BY Dt, [Branchid]
+    UNION ALL
+    SELECT Dt, N'MNID', ISNULL(CAST([MNID] AS NVARCHAR(400)), N'NA'), ISNULL(CAST([Branchid] AS NVARCHAR(400)), N''), SUM([OPQTY]), SUM([OPVALUE]), SUM([OPMRPVALUE]), SUM([RECQTY]), SUM([RECVALUE]), SUM([RECMRPVALUE]), SUM([EXPQTY]), SUM([EXPVALUE]), SUM([EXPMRPVALUE]), SUM([RETURNQTY]), SUM([RETURNVALUE]), SUM([RETURNMRPVALUE]), SUM([BRANCHRETQTY]), SUM([BRANCHRETVALUE]), SUM([BRANCHRETMRPVALUE]), SUM([POSQTY]), SUM([POSVALUE]), SUM([POSMRPVALUE]), SUM([POSRETQTY]), SUM([POSRETVALUE]), SUM([POSRETMRPVALUE]), SUM([EXCESSQTY]), SUM([EXCESSVALUE]), SUM([EXCESSMRPVALUE]), SUM([SHORTQTY]), SUM([SHORTVALUE]), SUM([SHORTMRPVALUE]), SUM([BALQTY]), SUM([BALVALUE]), SUM([BALMRPVALUE]), COUNT(*)
+      FROM rcq.SupplierStockMovementDetailed_Fact WHERE Dt BETWEEN @d1 AND @d2 GROUP BY Dt, [MNID], ISNULL(CAST([Branchid] AS NVARCHAR(400)), N'')
+    UNION ALL
+    SELECT Dt, N'Refno', ISNULL(CAST([Refno] AS NVARCHAR(400)), N'NA'), ISNULL(CAST([Branchid] AS NVARCHAR(400)), N''), SUM([OPQTY]), SUM([OPVALUE]), SUM([OPMRPVALUE]), SUM([RECQTY]), SUM([RECVALUE]), SUM([RECMRPVALUE]), SUM([EXPQTY]), SUM([EXPVALUE]), SUM([EXPMRPVALUE]), SUM([RETURNQTY]), SUM([RETURNVALUE]), SUM([RETURNMRPVALUE]), SUM([BRANCHRETQTY]), SUM([BRANCHRETVALUE]), SUM([BRANCHRETMRPVALUE]), SUM([POSQTY]), SUM([POSVALUE]), SUM([POSMRPVALUE]), SUM([POSRETQTY]), SUM([POSRETVALUE]), SUM([POSRETMRPVALUE]), SUM([EXCESSQTY]), SUM([EXCESSVALUE]), SUM([EXCESSMRPVALUE]), SUM([SHORTQTY]), SUM([SHORTVALUE]), SUM([SHORTMRPVALUE]), SUM([BALQTY]), SUM([BALVALUE]), SUM([BALMRPVALUE]), COUNT(*)
+      FROM rcq.SupplierStockMovementDetailed_Fact WHERE Dt BETWEEN @d1 AND @d2 GROUP BY Dt, [Refno], ISNULL(CAST([Branchid] AS NVARCHAR(400)), N'');
+    SET @agg = @agg + @@ROWCOUNT;
+  COMMIT;
+  SET @d1 = DATEADD(DAY, 1, @d2);
+END
+INSERT INTO rcq.RefreshLog(Report, FromDate, ToDate, FactRows, AggRows, Ms, Status) VALUES(N'SupplierStockMovementDetailed', @From, @To, @rows, @agg, DATEDIFF(MILLISECOND, @t0, GETDATE()), N'OK');
+END TRY
+BEGIN CATCH
+  IF @@TRANCOUNT > 0 ROLLBACK;
+  INSERT INTO rcq.RefreshLog(Report, FromDate, ToDate, FactRows, AggRows, Ms, Status, Message) VALUES(N'SupplierStockMovementDetailed', @From, @To, @rows, @agg, DATEDIFF(MILLISECOND, @t0, GETDATE()), N'FAILED', LEFT(ERROR_MESSAGE(), 400));
+  DECLARE @msg NVARCHAR(400); SET @msg = ERROR_MESSAGE(); RAISERROR(@msg, 16, 1);
+END CATCH
+END
+GO
+
+/* ---------- instant results: totals + the report's own ratios for any dimension ---------- */
+IF OBJECT_ID('rcq.fn_SupplierStockMovementDetailed_By', 'IF') IS NOT NULL DROP FUNCTION rcq.fn_SupplierStockMovementDetailed_By;
+GO
+CREATE FUNCTION rcq.fn_SupplierStockMovementDetailed_By(@Dim NVARCHAR(40), @From DATE, @To DATE) RETURNS TABLE AS RETURN
+SELECT Member, CAST(SUM([OPQTY]) AS DECIMAL(19,4)) AS [OPQTY], CAST(SUM([OPVALUE]) AS DECIMAL(19,4)) AS [OPVALUE], CAST(SUM([OPMRPVALUE]) AS DECIMAL(19,4)) AS [OPMRPVALUE], CAST(SUM([RECQTY]) AS DECIMAL(19,4)) AS [RECQTY], CAST(SUM([RECVALUE]) AS DECIMAL(19,4)) AS [RECVALUE], CAST(SUM([RECMRPVALUE]) AS DECIMAL(19,4)) AS [RECMRPVALUE], CAST(SUM([EXPQTY]) AS DECIMAL(19,4)) AS [EXPQTY], CAST(SUM([EXPVALUE]) AS DECIMAL(19,4)) AS [EXPVALUE], CAST(SUM([EXPMRPVALUE]) AS DECIMAL(19,4)) AS [EXPMRPVALUE], CAST(SUM([RETURNQTY]) AS DECIMAL(19,4)) AS [RETURNQTY], CAST(SUM([RETURNVALUE]) AS DECIMAL(19,4)) AS [RETURNVALUE], CAST(SUM([RETURNMRPVALUE]) AS DECIMAL(19,4)) AS [RETURNMRPVALUE], CAST(SUM([BRANCHRETQTY]) AS DECIMAL(19,4)) AS [BRANCHRETQTY], CAST(SUM([BRANCHRETVALUE]) AS DECIMAL(19,4)) AS [BRANCHRETVALUE], CAST(SUM([BRANCHRETMRPVALUE]) AS DECIMAL(19,4)) AS [BRANCHRETMRPVALUE], CAST(SUM([POSQTY]) AS DECIMAL(19,4)) AS [POSQTY], CAST(SUM([POSVALUE]) AS DECIMAL(19,4)) AS [POSVALUE], CAST(SUM([POSMRPVALUE]) AS DECIMAL(19,4)) AS [POSMRPVALUE], CAST(SUM([POSRETQTY]) AS DECIMAL(19,4)) AS [POSRETQTY], CAST(SUM([POSRETVALUE]) AS DECIMAL(19,4)) AS [POSRETVALUE], CAST(SUM([POSRETMRPVALUE]) AS DECIMAL(19,4)) AS [POSRETMRPVALUE], CAST(SUM([EXCESSQTY]) AS DECIMAL(19,4)) AS [EXCESSQTY], CAST(SUM([EXCESSVALUE]) AS DECIMAL(19,4)) AS [EXCESSVALUE], CAST(SUM([EXCESSMRPVALUE]) AS DECIMAL(19,4)) AS [EXCESSMRPVALUE], CAST(SUM([SHORTQTY]) AS DECIMAL(19,4)) AS [SHORTQTY], CAST(SUM([SHORTVALUE]) AS DECIMAL(19,4)) AS [SHORTVALUE], CAST(SUM([SHORTMRPVALUE]) AS DECIMAL(19,4)) AS [SHORTMRPVALUE], CAST(SUM([BALQTY]) AS DECIMAL(19,4)) AS [BALQTY], CAST(SUM([BALVALUE]) AS DECIMAL(19,4)) AS [BALVALUE], CAST(SUM([BALMRPVALUE]) AS DECIMAL(19,4)) AS [BALMRPVALUE], SUM(Lines) AS Lines
+  FROM rcq.SupplierStockMovementDetailed_Agg WHERE Dim = @Dim AND Dt BETWEEN @From AND @To GROUP BY Member;
+GO
+IF OBJECT_ID('rcq.fn_SupplierStockMovementDetailed_BySub', 'IF') IS NOT NULL DROP FUNCTION rcq.fn_SupplierStockMovementDetailed_BySub;
+GO
+CREATE FUNCTION rcq.fn_SupplierStockMovementDetailed_BySub(@Dim NVARCHAR(40), @From DATE, @To DATE) RETURNS TABLE AS RETURN
+SELECT Member, Sub, CAST(SUM([OPQTY]) AS DECIMAL(19,4)) AS [OPQTY], CAST(SUM([OPVALUE]) AS DECIMAL(19,4)) AS [OPVALUE], CAST(SUM([OPMRPVALUE]) AS DECIMAL(19,4)) AS [OPMRPVALUE], CAST(SUM([RECQTY]) AS DECIMAL(19,4)) AS [RECQTY], CAST(SUM([RECVALUE]) AS DECIMAL(19,4)) AS [RECVALUE], CAST(SUM([RECMRPVALUE]) AS DECIMAL(19,4)) AS [RECMRPVALUE], CAST(SUM([EXPQTY]) AS DECIMAL(19,4)) AS [EXPQTY], CAST(SUM([EXPVALUE]) AS DECIMAL(19,4)) AS [EXPVALUE], CAST(SUM([EXPMRPVALUE]) AS DECIMAL(19,4)) AS [EXPMRPVALUE], CAST(SUM([RETURNQTY]) AS DECIMAL(19,4)) AS [RETURNQTY], CAST(SUM([RETURNVALUE]) AS DECIMAL(19,4)) AS [RETURNVALUE], CAST(SUM([RETURNMRPVALUE]) AS DECIMAL(19,4)) AS [RETURNMRPVALUE], CAST(SUM([BRANCHRETQTY]) AS DECIMAL(19,4)) AS [BRANCHRETQTY], CAST(SUM([BRANCHRETVALUE]) AS DECIMAL(19,4)) AS [BRANCHRETVALUE], CAST(SUM([BRANCHRETMRPVALUE]) AS DECIMAL(19,4)) AS [BRANCHRETMRPVALUE], CAST(SUM([POSQTY]) AS DECIMAL(19,4)) AS [POSQTY], CAST(SUM([POSVALUE]) AS DECIMAL(19,4)) AS [POSVALUE], CAST(SUM([POSMRPVALUE]) AS DECIMAL(19,4)) AS [POSMRPVALUE], CAST(SUM([POSRETQTY]) AS DECIMAL(19,4)) AS [POSRETQTY], CAST(SUM([POSRETVALUE]) AS DECIMAL(19,4)) AS [POSRETVALUE], CAST(SUM([POSRETMRPVALUE]) AS DECIMAL(19,4)) AS [POSRETMRPVALUE], CAST(SUM([EXCESSQTY]) AS DECIMAL(19,4)) AS [EXCESSQTY], CAST(SUM([EXCESSVALUE]) AS DECIMAL(19,4)) AS [EXCESSVALUE], CAST(SUM([EXCESSMRPVALUE]) AS DECIMAL(19,4)) AS [EXCESSMRPVALUE], CAST(SUM([SHORTQTY]) AS DECIMAL(19,4)) AS [SHORTQTY], CAST(SUM([SHORTVALUE]) AS DECIMAL(19,4)) AS [SHORTVALUE], CAST(SUM([SHORTMRPVALUE]) AS DECIMAL(19,4)) AS [SHORTMRPVALUE], CAST(SUM([BALQTY]) AS DECIMAL(19,4)) AS [BALQTY], CAST(SUM([BALVALUE]) AS DECIMAL(19,4)) AS [BALVALUE], CAST(SUM([BALMRPVALUE]) AS DECIMAL(19,4)) AS [BALMRPVALUE], SUM(Lines) AS Lines
+  FROM rcq.SupplierStockMovementDetailed_Agg WHERE Dim = @Dim AND Dt BETWEEN @From AND @To GROUP BY Member, Sub;
+GO
+
+/* ---------- read access for the dashboard login ---------- */
+IF DATABASE_PRINCIPAL_ID('cliq_reader') IS NOT NULL
+BEGIN
+  GRANT SELECT ON SCHEMA::rcq TO cliq_reader;
+  GRANT EXECUTE ON SCHEMA::rcq TO cliq_reader;
+END
+GO
+/* First load (example: this financial year), then the job keeps it current:
+   EXEC rcq.usp_SupplierStockMovementDetailed_Refresh @From = '2026-04-01';
+   Examples:  SELECT * FROM rcq.fn_SupplierStockMovementDetailed_By(N'PartyName', '2026-10-01', '2026-10-31') ORDER BY [OPQTY] DESC;
+              SELECT * FROM rcq.fn_SupplierStockMovementDetailed_By(N'_ALL', '2026-10-01', '2026-10-31');   -- headline totals */

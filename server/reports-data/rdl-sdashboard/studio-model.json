@@ -1,0 +1,64 @@
+{
+  "ds": "DataSet1",
+  "dims": [
+    "SiteName",
+    "Supplier",
+    "Division",
+    "Department",
+    "CategoryName",
+    "BrandName",
+    "SmName",
+    "SchemeName",
+    "SalesTime",
+    "LDiscAmt",
+    "Design"
+  ],
+  "info": [],
+  "sub": "SiteName",
+  "meas": [
+    "InvTotal",
+    "SalesQty",
+    "PurRate",
+    "GrossProfit",
+    "GstAmt"
+  ],
+  "ratios": [
+    {
+      "name": "MU",
+      "sql": "SUM([GrossProfit]) / NULLIF(SUM([PurRate]), 0)",
+      "e": "=Sum(Fields!GrossProfit.Value) / Sum(Fields!PurRate.Value)"
+    },
+    {
+      "name": "MD",
+      "sql": "SUM([GrossProfit]) / NULLIF(SUM([InvTotal]), 0)",
+      "e": "=Sum(Fields!GrossProfit.Value) / Sum(Fields!InvTotal.Value)"
+    },
+    {
+      "name": "SalesExGst",
+      "sql": "(SUM([InvTotal]) - SUM([GstAmt]))",
+      "e": "auto"
+    },
+    {
+      "name": "TrueGP",
+      "sql": "(SUM([InvTotal]) - SUM([GstAmt])) - SUM([PurRate])",
+      "e": "auto"
+    },
+    {
+      "name": "TrueGM_pct",
+      "sql": "((SUM([InvTotal]) - SUM([GstAmt])) - SUM([PurRate])) / NULLIF((SUM([InvTotal]) - SUM([GstAmt])), 0)",
+      "e": "auto"
+    },
+    {
+      "name": "TrueMarkup_pct",
+      "sql": "((SUM([InvTotal]) - SUM([GstAmt])) - SUM([PurRate])) / NULLIF(SUM([PurRate]), 0)",
+      "e": "auto"
+    }
+  ],
+  "dateF": "Date",
+  "dateMode": "HBS",
+  "fromP": "FromDate",
+  "toP": "ToDate",
+  "days": 3,
+  "cliq": "sales",
+  "cliqMap": null
+}

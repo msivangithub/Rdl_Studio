@@ -1,0 +1,143 @@
+{
+  "report": "CalendarStyleSalesReport",
+  "dataset": "DataSet1",
+  "dims": [
+    "Branchid",
+    "Week"
+  ],
+  "sub": "Week",
+  "measures": [
+    "NetSales"
+  ],
+  "ratios": [],
+  "formulas": [
+    {
+      "uses": 5,
+      "name": "WeeklySales",
+      "expression": "=Sum(Fields!NetSales.Value)",
+      "meaning": "total Σ NetSales",
+      "sql": "SUM([NetSales])",
+      "js": "(r,row)=>sum(r,'NetSales')"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!WeekdayName.Value",
+      "meaning": "column WeekdayName",
+      "sql": "[WeekdayName]",
+      "js": "(r,row)=>row['WeekdayName']"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=IIF((Sum(Fields!NetSales.Value)/Sum(Fields!NetSales.Value, \"Branchid\"))=0,\"\",(Sum(Fields!NetSales.Value)/Sum(Fields!NetSales.Value, \"Branchid\")))",
+      "meaning": "conditional",
+      "sql": "IIF((SUM([NetSales])/SUM([NetSales], \"Branchid\"))=0,\"\",(SUM([NetSales])/SUM([NetSales], \"Branchid\")))",
+      "js": "(r,row)=>IIF((sum(r,'NetSales')/Sum(row['NetSales'], \"Branchid\"))=0,\"\",(sum(r,'NetSales')/Sum(row['NetSales'], \"Branchid\")))"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!Branchid.Value",
+      "meaning": "column Branchid",
+      "sql": "[Branchid]",
+      "js": "(r,row)=>row['Branchid']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Parameters!UserLogin.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!Weekday.Value",
+      "meaning": "column Weekday",
+      "sql": "[Weekday]",
+      "js": "(r,row)=>row['Weekday']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!Week.Value",
+      "meaning": "column Week",
+      "sql": "[Week]",
+      "js": "(r,row)=>row['Week']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!Month.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!Branch.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!TradeName.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=(Fields!Day.Value)",
+      "meaning": "row expression",
+      "sql": "([Day])",
+      "js": "(r,row)=>(row['Day'])"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=\"Sales Report Month Of \"+First(Fields!MonthYear.Value, \"DataSet1\")",
+      "meaning": "row expression",
+      "sql": "\"Sales Report Month Of \"+First([MonthYear], \"DataSet1\")",
+      "js": "(r,row)=>\"Sales Report Month Of \"+First(row['MonthYear'], \"DataSet1\")"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Sum(Fields!NetSales.Value, \"DataSet1\")",
+      "meaning": "row expression",
+      "sql": "SUM([NetSales], \"DataSet1\")",
+      "js": "(r,row)=>Sum(row['NetSales'], \"DataSet1\")"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=\"Selected Branches : \"&join(Parameters!Branch.Label,\" , \")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Globals!ExecutionTime",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=User!UserID",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    }
+  ]
+}

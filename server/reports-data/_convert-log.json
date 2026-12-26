@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-16T08:01:24.992Z",
+  "root": "/root/rdl",
+  "ok": 1,
+  "failed": 0,
+  "files": [
+    {
+      "file": "/root/rdl/SupplierStockMovementDetailed.rdl",
+      "id": "rdl-supplierstockmovementdetailed",
+      "ok": true,
+      "dims": 3,
+      "measures": 30,
+      "high": 4
+    }
+  ]
+}

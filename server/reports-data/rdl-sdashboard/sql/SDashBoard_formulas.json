@@ -1,0 +1,347 @@
+{
+  "report": "SDashBoard",
+  "dataset": "DataSet1",
+  "dims": [
+    "SiteName",
+    "Supplier",
+    "Division",
+    "Department",
+    "CategoryName",
+    "BrandName",
+    "SmName",
+    "SchemeName",
+    "SalesTime",
+    "LDiscAmt",
+    "Design"
+  ],
+  "sub": "SiteName",
+  "measures": [
+    "InvTotal",
+    "SalesQty",
+    "PurRate",
+    "GrossProfit",
+    "GstAmt"
+  ],
+  "ratios": [
+    {
+      "name": "MU",
+      "sql": "SUM([GrossProfit]) / NULLIF(SUM([PurRate]), 0)",
+      "e": "=Sum(Fields!GrossProfit.Value) / Sum(Fields!PurRate.Value)"
+    },
+    {
+      "name": "MD",
+      "sql": "SUM([GrossProfit]) / NULLIF(SUM([InvTotal]), 0)",
+      "e": "=Sum(Fields!GrossProfit.Value) / Sum(Fields!InvTotal.Value)"
+    },
+    {
+      "name": "SalesExGst",
+      "sql": "(SUM([InvTotal]) - SUM([GstAmt]))",
+      "e": "auto"
+    },
+    {
+      "name": "TrueGP",
+      "sql": "(SUM([InvTotal]) - SUM([GstAmt])) - SUM([PurRate])",
+      "e": "auto"
+    },
+    {
+      "name": "TrueGM_pct",
+      "sql": "((SUM([InvTotal]) - SUM([GstAmt])) - SUM([PurRate])) / NULLIF((SUM([InvTotal]) - SUM([GstAmt])), 0)",
+      "e": "auto"
+    },
+    {
+      "name": "TrueMarkup_pct",
+      "sql": "((SUM([InvTotal]) - SUM([GstAmt])) - SUM([PurRate])) / NULLIF(SUM([PurRate]), 0)",
+      "e": "auto"
+    }
+  ],
+  "formulas": [
+    {
+      "uses": 51,
+      "name": "NetSales",
+      "expression": "=Sum(Fields!InvTotal.Value)",
+      "meaning": "total Σ InvTotal",
+      "sql": "SUM([InvTotal])",
+      "js": "(r,row)=>sum(r,'InvTotal')"
+    },
+    {
+      "uses": 32,
+      "name": "Sales Qty",
+      "expression": "=Sum(Fields!SalesQty.Value)",
+      "meaning": "total Σ SalesQty",
+      "sql": "SUM([SalesQty])",
+      "js": "(r,row)=>sum(r,'SalesQty')"
+    },
+    {
+      "uses": 32,
+      "name": "CostValue",
+      "expression": "=Sum(Fields!PurRate.Value)",
+      "meaning": "total Σ PurRate",
+      "sql": "SUM([PurRate])",
+      "js": "(r,row)=>sum(r,'PurRate')"
+    },
+    {
+      "uses": 32,
+      "name": "Gross Profit",
+      "expression": "=Sum(Fields!GrossProfit.Value)",
+      "meaning": "total Σ GrossProfit",
+      "sql": "SUM([GrossProfit])",
+      "js": "(r,row)=>sum(r,'GrossProfit')"
+    },
+    {
+      "uses": 32,
+      "name": "Gst Amt",
+      "expression": "=Sum(Fields!GstAmt.Value)",
+      "meaning": "total Σ GstAmt",
+      "sql": "SUM([GstAmt])",
+      "js": "(r,row)=>sum(r,'GstAmt')"
+    },
+    {
+      "uses": 29,
+      "name": "MU(%)",
+      "expression": "=Sum(Fields!GrossProfit.Value)/Sum(Fields!PurRate.Value)",
+      "meaning": "ratio Σ GrossProfit ÷ Σ PurRate",
+      "sql": "SUM([GrossProfit])/ NULLIF(SUM([PurRate]), 0)",
+      "js": "(r,row)=>sum(r,'GrossProfit')/sum(r,'PurRate')"
+    },
+    {
+      "uses": 29,
+      "name": "MD(%)",
+      "expression": "=Sum(Fields!GrossProfit.Value)/Sum(Fields!InvTotal.Value)",
+      "meaning": "ratio Σ GrossProfit ÷ Σ InvTotal",
+      "sql": "SUM([GrossProfit])/ NULLIF(SUM([InvTotal]), 0)",
+      "js": "(r,row)=>sum(r,'GrossProfit')/sum(r,'InvTotal')"
+    },
+    {
+      "uses": 23,
+      "name": "SiteName",
+      "expression": "=Fields!SiteName.Value",
+      "meaning": "column SiteName",
+      "sql": "[SiteName]",
+      "js": "(r,row)=>row['SiteName']"
+    },
+    {
+      "uses": 22,
+      "name": "",
+      "expression": "=Fields!All_Sites.Value",
+      "meaning": "column All_Sites",
+      "sql": "[All_Sites]",
+      "js": "(r,row)=>row['All_Sites']"
+    },
+    {
+      "uses": 5,
+      "name": "",
+      "expression": "=Fields!SalesTime.Value",
+      "meaning": "column SalesTime",
+      "sql": "[SalesTime]",
+      "js": "(r,row)=>row['SalesTime']"
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Parameters!UserLogin.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 3,
+      "name": "",
+      "expression": "=Fields!LDiscAmt.Value",
+      "meaning": "column LDiscAmt",
+      "sql": "[LDiscAmt]",
+      "js": "(r,row)=>row['LDiscAmt']"
+    },
+    {
+      "uses": 3,
+      "name": "MU(%)",
+      "expression": "=Sum(Fields!GrossProfit.Value) / Sum(Fields!PurRate.Value)",
+      "meaning": "ratio Σ GrossProfit ÷ Σ PurRate",
+      "sql": "SUM([GrossProfit]) / NULLIF(SUM([PurRate]), 0)",
+      "js": "(r,row)=>sum(r,'GrossProfit') / sum(r,'PurRate')"
+    },
+    {
+      "uses": 3,
+      "name": "MD(%)",
+      "expression": "=Sum(Fields!GrossProfit.Value) / Sum(Fields!InvTotal.Value)",
+      "meaning": "ratio Σ GrossProfit ÷ Σ InvTotal",
+      "sql": "SUM([GrossProfit]) / NULLIF(SUM([InvTotal]), 0)",
+      "js": "(r,row)=>sum(r,'GrossProfit') / sum(r,'InvTotal')"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!Supplier.Value",
+      "meaning": "column Supplier",
+      "sql": "[Supplier]",
+      "js": "(r,row)=>row['Supplier']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!Division.Value",
+      "meaning": "column Division",
+      "sql": "[Division]",
+      "js": "(r,row)=>row['Division']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!Department.Value",
+      "meaning": "column Department",
+      "sql": "[Department]",
+      "js": "(r,row)=>row['Department']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!CategoryName.Value",
+      "meaning": "column CategoryName",
+      "sql": "[CategoryName]",
+      "js": "(r,row)=>row['CategoryName']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!BrandName.Value",
+      "meaning": "column BrandName",
+      "sql": "[BrandName]",
+      "js": "(r,row)=>row['BrandName']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!SmName.Value",
+      "meaning": "column SmName",
+      "sql": "[SmName]",
+      "js": "(r,row)=>row['SmName']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!SchemeName.Value",
+      "meaning": "column SchemeName",
+      "sql": "[SchemeName]",
+      "js": "(r,row)=>row['SchemeName']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Fields!Design.Value",
+      "meaning": "column Design",
+      "sql": "[Design]",
+      "js": "(r,row)=>row['Design']"
+    },
+    {
+      "uses": 2,
+      "name": "",
+      "expression": "=Today()",
+      "meaning": "row expression",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!FromDate.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!ToDate.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=JOIN(Parameters!DivName.Value,\",\")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!Branch.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=JOIN(Parameters!DepName.Value,\",\")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=JOIN(Parameters!Supplier.Value,\",\")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=(Fields!GrossProfit.Value/Fields!InvTotal.Value)*100",
+      "meaning": "row expression",
+      "sql": "([GrossProfit]/ NULLIF([InvTotal], 0))*100",
+      "js": "(r,row)=>(row['GrossProfit']/row['InvTotal'])*100"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Parameters!TradeName.Value",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=\"From : \"+Format(Parameters!FromDate.Value,\"dd-MM-yyyy\")+\"- Sales Dashboard -\"+ \" To : \"+format(Parameters!ToDate.Value,\"dd-MM-yyyy\")",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!SiteCode.Value",
+      "meaning": "column SiteCode",
+      "sql": "[SiteCode]",
+      "js": "(r,row)=>row['SiteCode']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Fields!LDiscType.Value",
+      "meaning": "column LDiscType",
+      "sql": "[LDiscType]",
+      "js": "(r,row)=>row['LDiscType']"
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=Globals!ExecutionTime",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    },
+    {
+      "uses": 1,
+      "name": "",
+      "expression": "=User!UserID",
+      "meaning": "heading / parameter",
+      "sql": null,
+      "js": null
+    }
+  ]
+}
